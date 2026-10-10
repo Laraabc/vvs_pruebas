@@ -33,7 +33,7 @@ class UserControllerTest {
     @InjectMocks
     private UserController userController;
 
-	private User createUser() {
+    private User createUser() {
         User user = new User("alice", "password", "Jones", "Smith", "alice@example.com");
         user.setId(USER_ID);
         user.setRole(User.RoleType.USER);
