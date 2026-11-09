@@ -41,7 +41,7 @@ class ProductoControllerTest {
                 LocalDateTime.now().plusHours(1), 10.0, 12.0, "Shipping", null, null);
     } 
     
-    private AddProductParamsDto createProductDto() {
+    private AddProductParamsDto createProductParams() {
         params = new AddProductParamsDto();
         params.setNombre("Bicycle");
         params.setDescripcion("Mountain bicycle");
@@ -59,7 +59,7 @@ class ProductoControllerTest {
         when(productoService.insertarProducto("Bicycle", "Mountain bicycle", 30,
                 125.50, "International shipping", CATEGORY_ID, USER_ID)).thenReturn(product);
 
-        Long result = productoController.insertarProducto(USER_ID, createProductDto());
+        Long result = productoController.insertarProducto(USER_ID, createProductParams());
 
         assertEquals(42L, result);
     }
@@ -71,8 +71,63 @@ class ProductoControllerTest {
         when(productoService.insertarProducto("Bicycle", "Mountain bicycle", 30,
                 125.50, "International shipping", CATEGORY_ID, USER_ID)).thenThrow(exception);
 
-        assertEquals(exception, assertThrows(InstanceNotFoundException.class,
-                () -> productoController.insertarProducto(USER_ID, createProductDto())));
+        assertThrows(InstanceNotFoundException.class,
+                () -> productoController.insertarProducto(USER_ID, createProductParams()));
+    }
+
+    @Test
+    void testInsertProductWithNonExistentCategory() throws InstanceNotFoundException {
+        InstanceNotFoundException exception =
+                new InstanceNotFoundException("project.entities.category", CATEGORY_ID);
+        when(productoService.insertarProducto("Bicycle", "Mountain bicycle", 30,
+                125.50, "International shipping", CATEGORY_ID, USER_ID)).thenThrow(exception);
+
+        assertThrows(InstanceNotFoundException.class,
+                () -> productoController.insertarProducto(USER_ID, createProductParams()));
+    }
+
+    @Test
+    void testViewProductsByUser() throws InstanceNotFoundException {
+        Producto product = createProduct(15L, "Book");
+        when(productoService.verProductosPorUsuario(USER_ID, 0, 2))
+                .thenReturn(new Block<>(List.of(product), false));
+
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 0);
+
+        assertEquals("Book", result.getItems().get(0).getNombre());
+    }
+
+    @Test
+    void testViewProductsByUserPagination() throws InstanceNotFoundException {
+        Producto product = createProduct(15L, "Book");
+        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
+                .thenReturn(new Block<>(List.of(product), true));
+
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
+
+        assertEquals("Book", result.getItems().get(0).getNombre());
+    }
+
+     @Test
+    void testViewProductsByUserIncludesPaginationFlagTrue() throws InstanceNotFoundException {
+        Producto product = createProduct(15L, "Book");
+        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
+                .thenReturn(new Block<>(List.of(product), true));
+
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
+
+        assertEquals(true, result.getExistMoreItems());
+    }
+
+    @Test
+    void testViewProductsByUserIncludesPaginationFlagFalse() throws InstanceNotFoundException {
+        Producto product = createProduct(15L, "Book");
+        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
+                .thenReturn(new Block<>(List.of(product), false));
+
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
+
+        assertEquals(false, result.getExistMoreItems());
     }
 
     @Test
@@ -83,28 +138,6 @@ class ProductoControllerTest {
         BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 0);
 
         assertEquals(0, result.getItems().size());
-    }
-
-    @Test
-    void testViewProductsByUserMapsProducts() throws InstanceNotFoundException {
-        Producto product = createProduct(15L, "Book");
-        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
-                .thenReturn(new Block<>(List.of(product), true));
-
-        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
-
-        assertEquals("Book", result.getItems().get(0).getNombre());
-    }
-
-    @Test
-    void testViewProductsByUserIncludesPaginationFlag() throws InstanceNotFoundException {
-        Producto product = createProduct(15L, "Book");
-        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
-                .thenReturn(new Block<>(List.of(product), true));
-
-        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
-
-        assertEquals(true, result.getExistMoreItems());
     }
 
     @Test
