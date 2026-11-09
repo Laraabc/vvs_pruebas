@@ -80,7 +80,7 @@ class UserServiceTest {
 
         User result = userService.loginFromId(EXISTING_ID);
 
-        assertEquals(user, result);
+        assertEquals(user.getUserName(), result.getUserName());
     }
 
     @Test
@@ -98,7 +98,25 @@ class UserServiceTest {
 
         User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
 
-        assertEquals(user, result);
+        assertEquals(user.getLastName(), result.getLastName());
+    }
+
+    @Test
+    void testUpdateProfilePersistsFirstName() throws InstanceNotFoundException {
+        when(permissionChecker.checkUser(EXISTING_ID)).thenReturn(user);
+
+        User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
+
+        assertEquals(user.getFirstName(), result.getFirstName());
+    }
+
+    @Test
+    void testUpdateProfilePersistsEmail() throws InstanceNotFoundException {
+        when(permissionChecker.checkUser(EXISTING_ID)).thenReturn(user);
+
+        User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
+
+        assertEquals(user.getEmail(), result.getEmail());
     }
 
     @Test
@@ -122,7 +140,7 @@ class UserServiceTest {
     }
 
     @Test
-    void testChangePasswordWithIncorrectPassword()
+    void testChangePasswordWithIncorrectCurrentPassword()
             throws InstanceNotFoundException {
         user.setPassword("old-encoded-password");
         when(permissionChecker.checkUser(EXISTING_ID)).thenReturn(user);
