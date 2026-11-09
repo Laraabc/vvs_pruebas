@@ -58,6 +58,15 @@ class UserConversorTest {
     }
 
     @Test
+    void testToUserDtoNullRole() {
+        User user = new User("alice", "password", "Alice", "Smith", "alice@example.com");
+
+        UserDto result = UserConversor.toUserDto(user);
+
+        assertEquals("USER", result.getRole());
+    }
+
+    @Test
     void testToUserCopiesPassword() {
         UserDto userDto = createUserDto("alice", "plain-password", "Alice", "Smith",
                 "alice@example.com");
