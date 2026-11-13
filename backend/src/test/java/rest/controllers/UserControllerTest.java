@@ -88,11 +88,33 @@ class UserControllerTest {
 
         UserDto result = userController.updateProfile(USER_ID, USER_ID, request);
 
+        assertEquals("Smith", result.getLastName());
+    }
+
+    @Test
+    void testUpdateProfilePersistFirstName() throws InstanceNotFoundException, PermissionException {
+        UserDto request = createUserDto("Alice", "Jones", "Smith", "alice@example.com");
+        when(userService.updateProfile(USER_ID, "Jones", "Smith", "alice@example.com"))
+                .thenReturn(createUser());
+
+        UserDto result = userController.updateProfile(USER_ID, USER_ID, request);
+
+        assertEquals("Jones", result.getFirstName());
+    }
+
+    @Test
+    void testUpdateProfilePersistEmail() throws InstanceNotFoundException, PermissionException {
+        UserDto request = createUserDto("Alice", "Jones", "Smith", "alice@example.com");
+        when(userService.updateProfile(USER_ID, "Jones", "Smith", "alice@example.com"))
+                .thenReturn(createUser());
+
+        UserDto result = userController.updateProfile(USER_ID, USER_ID, request);
+
         assertEquals("alice@example.com", result.getEmail());
     }
 
     @Test
-    void testUpdateProfileRejectsAnotherUserId() throws InstanceNotFoundException, PermissionException {
+    void testUpdateProfileRejectsAnotherUserId() {
         UserDto request = createUserDto("Alice", "Jones", "Smith", "alice@example.com");
 
         assertThrows(PermissionException.class,
@@ -100,7 +122,7 @@ class UserControllerTest {
     }
 
     @Test
-    void testUpdateProfileWithNonExistentUser() throws InstanceNotFoundException, PermissionException {
+    void testUpdateProfileWithNonExistentUser() throws InstanceNotFoundException {
         UserDto request = createUserDto("Alice", "Jones", "Smith", "alice@example.com");
         InstanceNotFoundException exception =
                 new InstanceNotFoundException("project.entities.user", USER_ID);
@@ -122,8 +144,7 @@ class UserControllerTest {
     }
 
     @Test
-    void testChangePasswordRejectsAnotherUserId() throws InstanceNotFoundException,
-            PermissionException, IncorrectPasswordException {
+    void testChangePasswordRejectsAnotherUserId() {
         ChangePasswordParamsDto params = createPasswordParams("old-password", "new-password");
 
         assertThrows(PermissionException.class,
@@ -133,8 +154,7 @@ class UserControllerTest {
     }
 
     @Test
-    void testChangePasswordWithIncorrectPassword() throws InstanceNotFoundException,
-            PermissionException, IncorrectPasswordException {
+    void testChangePasswordWithIncorrectPassword() throws InstanceNotFoundException, IncorrectPasswordException {
         ChangePasswordParamsDto params = createPasswordParams("wrong", "new-password");
         IncorrectPasswordException exception = new IncorrectPasswordException();
         doThrow(exception).when(userService)
