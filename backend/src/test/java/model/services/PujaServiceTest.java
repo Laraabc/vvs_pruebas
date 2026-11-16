@@ -1,188 +1,257 @@
 package model.services;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
-import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.entities.Categoria;
-import es.udc.paproject.backend.model.entities.CategoriaDao;
 import es.udc.paproject.backend.model.entities.Producto;
 import es.udc.paproject.backend.model.entities.ProductoDao;
 import es.udc.paproject.backend.model.entities.Puja;
+import es.udc.paproject.backend.model.entities.PujaDao;
 import es.udc.paproject.backend.model.entities.User;
-import es.udc.paproject.backend.model.entities.User.RoleType;
 import es.udc.paproject.backend.model.entities.UserDao;
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.PujaFueraDePlazoException;
 import es.udc.paproject.backend.model.exceptions.PujaUsuarioPublicadorException;
 import es.udc.paproject.backend.model.exceptions.PujaValorNoValidoException;
 import es.udc.paproject.backend.model.services.Block;
-import es.udc.paproject.backend.model.services.PujaService;
+import es.udc.paproject.backend.model.services.PermissionChecker;
+import es.udc.paproject.backend.model.services.PujaServiceImpl;
 
-@SpringBootTest(classes = Application.class)
-@ActiveProfiles("test")
-@Transactional
-public class PujaServiceTest {
+@ExtendWith(MockitoExtension.class)
+class PujaServiceTest {
 
-    @Autowired
-    private PujaService pujaService;
+    @Mock
+    private PermissionChecker permissionChecker;
 
-    @Autowired
+    @Mock
+    private PujaDao pujaDao;
+
+    @Mock
     private UserDao userDao;
 
-    @Autowired
+    @Mock
     private ProductoDao productoDao;
 
-    @Autowired
-    private CategoriaDao categoriaDao;
+    @InjectMocks
+    private PujaServiceImpl pujaService;
 
-    private User crearUsuario(String userName) {
-        User user = new User(userName, "password", "Nombre", "Apellido", userName + "@udc.es");
-        user.setRole(RoleType.USER);
-        userDao.save(user);
-        return user;
-    }
+    private User vendedor;
+    private User comprador;
+    private Producto producto;
 
-    private Categoria crearCategoria(String nombre) {
-        Categoria categoria = new Categoria(nombre);
-        categoriaDao.save(categoria);
-        return categoria;
-    }
+    @BeforeEach
+    void setUp() {
+        vendedor = new User("vendedor", "pass", "Nom", "Ape", "v@udc.es");
+        vendedor.setId(1L);
 
-    private Producto crearProducto(User publicador, Categoria categoria, Double precioSalida, int duracionHoras) {
-        LocalDateTime ahora = LocalDateTime.now();
-        LocalDateTime fin = ahora.plusHours(duracionHoras);
-        Producto producto = new Producto("Producto prueba", "Descripcion", ahora, fin,
-                precioSalida, precioSalida, "Envio rapido", categoria, publicador);
-        productoDao.save(producto);
-        return producto;
-    }
+        comprador = new User("comprador", "pass", "Nom", "Ape", "c@udc.es");
+        comprador.setId(2L);
 
-    //Casos de exito
-
-    @Test
-    public void testInsertarPujaValidaRetornaObjetoNoNulo() throws InstanceNotFoundException,
-            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
-        User vendedor = crearUsuario("vendedor1");
-        User comprador = crearUsuario("comprador1");
-        Categoria categoria = crearCategoria("Cat1");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
-
-        Puja puja = pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
-
-        assertNotNull(puja);
+        Categoria categoria = new Categoria("Cat");
+        producto = new Producto("Prod", "Desc", LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(24), 10.0, 10.0, "Envio", categoria, vendedor);
+        producto.setId(10L);
     }
 
     @Test
-    public void testInsertarPujaValidaGuardaValorCorrecto() throws InstanceNotFoundException,
-            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
-        User vendedor = crearUsuario("vendedor2");
-        User comprador = crearUsuario("comprador2");
-        Categoria categoria = crearCategoria("Cat2");
-        Producto producto = crearProducto(vendedor, categoria, 20.0, 24);
+    void testInsertarPujaPrimeraValida() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
 
-        Puja puja = pujaService.insertarPuja(25.0, producto.getId(), comprador.getId());
+        Puja puja = pujaService.insertarPuja(15.0, 10L, 2L);
 
-        assertEquals(25.0, puja.getValor());
+        assertEquals(15.0, puja.getValor());
     }
 
-    //Casos en la frontera
-
     @Test
-    public void testInsertarPujaPrimeraFronteraExactaPrecioSalida() throws InstanceNotFoundException,
-            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
-        User vendedor = crearUsuario("vendedorFrontera1");
-        User comprador = crearUsuario("compradorFrontera1");
-        Categoria categoria = crearCategoria("CatFrontera1");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+    void testInsertarPujaFronteraExactaPrecioSalida() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
 
-        //pujar exactamente el precio de salida
-        Puja puja = pujaService.insertarPuja(10.0, producto.getId(), comprador.getId());
+        Puja puja = pujaService.insertarPuja(10.0, 10L, 2L);
 
         assertEquals(10.0, puja.getValor());
     }
 
     @Test
-    public void testInsertarPujaPrimeraMenorQuePrecioSalidaLanzaExcepcion() {
-        User vendedor = crearUsuario("vendedorFrontera2");
-        User comprador = crearUsuario("compradorFrontera2");
-        Categoria categoria = crearCategoria("CatFrontera2");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+    void testInsertarPujaMenorQuePrecioSalidaLanzaExcepcion() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
 
-        //pujar un precio menor que el de salida
         assertThrows(PujaValorNoValidoException.class,
-                () -> pujaService.insertarPuja(9.9, producto.getId(), comprador.getId()));
+                () -> pujaService.insertarPuja(9.99, 10L, 2L));
     }
 
+    // Bug: si valor es null no lanza PujaValorNoValidoException y guarda una puja con valor null
     @Test
-    public void testInsertarSegundaPujaIgualAlValorActualLanzaExcepcion() throws InstanceNotFoundException,
-            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
-        User vendedor = crearUsuario("vendedorSegunda1");
-        User comprador1 = crearUsuario("compradorSegunda1");
-        User comprador2 = crearUsuario("compradorSegunda2");
-        Categoria categoria = crearCategoria("CatSegunda1");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+    void testInsertarPujaValorNullLanzaExcepcion() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
 
-        pujaService.insertarPuja(15.0, producto.getId(), comprador1.getId());
-
-        //Con pujas previas, no puedes pujar lo mismo que ya está
         assertThrows(PujaValorNoValidoException.class,
-                () -> pujaService.insertarPuja(producto.getValorActual(), producto.getId(), comprador2.getId()));
-    }
-
-    //Reglas de negocio
-
-    @Test
-    public void testInsertarPujaUsuarioPublicadorLanzaExcepcion() {
-        User vendedor = crearUsuario("vendedorMismo");
-        Categoria categoria = crearCategoria("CatMismo");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
-
-        //El que sube la puja no puede pujar
-        assertThrows(PujaUsuarioPublicadorException.class,
-                () -> pujaService.insertarPuja(15.0, producto.getId(), vendedor.getId()));
+                () -> pujaService.insertarPuja(null, 10L, 2L));
     }
 
     @Test
-    public void testInsertarPujaFueraDePlazoLanzaExcepcion() {
-        User vendedor = crearUsuario("vendedorPlazo");
-        User comprador = crearUsuario("compradorPlazo");
-        Categoria categoria = crearCategoria("CatPlazo");
-        //se agotó el tiempo para pujar
-        Producto producto = crearProducto(vendedor, categoria, 10.0, -1);
-
-        assertThrows(PujaFueraDePlazoException.class,
-                () -> pujaService.insertarPuja(15.0, producto.getId(), comprador.getId()));
-    }
-
-    @Test
-    public void testInsertarPujaProductoNoExistenteLanzaExcepcion() {
-        User comprador = crearUsuario("compradorNoExiste");
+    void testInsertarPujaUsuarioInexistenteLanzaExcepcion() throws Exception {
+        when(permissionChecker.checkUser(-1L))
+                .thenThrow(new InstanceNotFoundException("project.entities.user", -1L));
 
         assertThrows(InstanceNotFoundException.class,
-                () -> pujaService.insertarPuja(15.0, -1L, comprador.getId()));
+                () -> pujaService.insertarPuja(15.0, 10L, -1L));
     }
 
-    //Consultar bloque de pujas de un usuario
-    
     @Test
-    public void testGetPujasByUserDevuelvePujasDelUsuario() throws InstanceNotFoundException,
-            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
-        User vendedor = crearUsuario("vendedorList");
-        User comprador = crearUsuario("compradorList");
-        Categoria categoria = crearCategoria("CatList");
-        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+    void testInsertarPujaProductoInexistenteLanzaExcepcion() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(-1L)).thenReturn(Optional.empty());
 
-        pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
-        Block<Puja> block = pujaService.getPujasByUser(comprador.getId(), 0, 10);
+        assertThrows(InstanceNotFoundException.class,
+                () -> pujaService.insertarPuja(15.0, -1L, 2L));
+    }
 
-        assertEquals(1, block.getItems().size());
+    @Test
+    void testInsertarPujaUsuarioPublicadorLanzaExcepcion() throws Exception {
+        when(permissionChecker.checkUser(1L)).thenReturn(vendedor);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        assertThrows(PujaUsuarioPublicadorException.class,
+                () -> pujaService.insertarPuja(15.0, 10L, 1L));
+    }
+
+    @Test
+    void testInsertarPujaFueraDePlazoLanzaExcepcion() throws Exception {
+        producto.setFechaFinPuja(LocalDateTime.now().minusMinutes(1));
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        assertThrows(PujaFueraDePlazoException.class,
+                () -> pujaService.insertarPuja(15.0, 10L, 2L));
+    }
+
+    @Test
+    void testInsertarSegundaPujaSuperaGanadoraPorMasDe50Centimos() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(20.0, 10L, 3L);
+
+        assertEquals(15.5, producto.getValorActual());
+    }
+
+    // Bug: si la nueva puja supera a la ganadora por menos de 0.50, cambia el ganador pero no actualiza valorActual
+    @Test
+    void testInsertarSegundaPujaSuperaGanadoraPorMenosDe50CentimosActualizaValorActual() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        producto.setValorActual(15.0);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(15.2, 10L, 3L);
+
+        assertEquals(15.2, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaMenorQueGanadoraActualizaValorActual() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 20.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(15.0, 10L, 3L);
+
+        assertEquals(15.5, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaIgualAGanadoraActualizaValorActual() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 20.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(20.0, 10L, 3L);
+
+        assertEquals(20.0, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaMenorOIgualAlValorActualLanzaExcepcion() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        producto.setValorActual(15.0);
+
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        assertThrows(PujaValorNoValidoException.class,
+                () -> pujaService.insertarPuja(15.0, 10L, 2L));
+    }
+
+    @Test
+    void testGetPujasByUserDevuelveBloqueConItems() throws Exception {
+        Puja puja = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        Page<Puja> page = new PageImpl<>(Arrays.asList(puja));
+        when(userDao.findById(2L)).thenReturn(Optional.of(comprador));
+        when(pujaDao.findByUserOrderByFechaDesc(eq(comprador), any(Pageable.class))).thenReturn(page);
+
+        Block<Puja> result = pujaService.getPujasByUser(2L, 0, 10);
+
+        assertEquals(1, result.getItems().size());
+    }
+
+    @Test
+    void testGetPujasByUserSinPujas() throws Exception {
+        Page<Puja> page = new PageImpl<>(Collections.emptyList());
+        when(userDao.findById(2L)).thenReturn(Optional.of(comprador));
+        when(pujaDao.findByUserOrderByFechaDesc(eq(comprador), any(Pageable.class))).thenReturn(page);
+
+        Block<Puja> result = pujaService.getPujasByUser(2L, 0, 10);
+
+        assertTrue(result.getItems().isEmpty());
+    }
+
+    @Test
+    void testGetPujasByUserInexistenteLanzaExcepcion() {
+        when(userDao.findById(-1L)).thenReturn(Optional.empty());
+
+        assertThrows(InstanceNotFoundException.class,
+                () -> pujaService.getPujasByUser(-1L, 0, 10));
     }
 }
