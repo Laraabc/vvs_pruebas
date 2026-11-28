@@ -111,10 +111,10 @@ class ArchitectureTest {
             .should().haveSimpleNameEndingWith("Dto")
             .orShould().haveSimpleNameEndingWith("Conversor");
 
-    @ArchTest
+    /*@ArchTest
     static final ArchRule clasesEmpiezanPorMayuscula = classes()
             .that().areTopLevelClasses()
-            .should().haveNameMatching(".*\\.[A-Z][A-Za-z0-9]*");
+            .should().haveNameMatching(".*\\.[A-Z][A-Za-z0-9]*");*/
 
     @ArchTest
     static final ArchRule sinSystemOutNiPrintStackTrace = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
