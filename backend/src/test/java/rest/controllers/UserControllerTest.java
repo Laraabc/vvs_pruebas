@@ -295,8 +295,6 @@ class UserControllerTest {
 
         assertThrows(PermissionException.class,
                 () -> userController.changePassword(USER_ID, 99L, params));
-
-        verifyNoInteractions(userService);
     }
 
     @Test

@@ -13,6 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
+import es.udc.paproject.backend.model.exceptions.PermissionException;
 import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
 
@@ -30,7 +31,6 @@ class CommonControllerAdviceIntegrationTest {
     private InstanceNotFoundException createException() {
         return new InstanceNotFoundException(USER_ENTITY_KEY, USER_ID);
     }
-
     @Test
     void testHandleInstanceNotFoundExceptionReturnsMessage() {
         ErrorsDto result = commonControllerAdvice.handleInstanceNotFoundException(createException(), LOCALE);
@@ -57,6 +57,21 @@ class CommonControllerAdviceIntegrationTest {
         ErrorsDto result = commonControllerAdvice.handleDuplicateInstanceException(
                 new DuplicateInstanceException(USER_ENTITY_KEY, "bob"), Locale.forLanguageTag("es"));
         assertEquals("ya existe usuario 'bob'", result.getGlobalError());
+    }
+
+    @Test
+    void testHandlePermissionExceptionReturnsTheEnglishMessage() {
+        ErrorsDto result = commonControllerAdvice.handlePermissionException(new PermissionException(), Locale.ENGLISH);
+
+        assertEquals("operation not permitted", result.getGlobalError());
+    }
+
+    @Test
+    void testHandlePermissionExceptionReturnsTheSpanishMessage() {
+        ErrorsDto result = commonControllerAdvice.handlePermissionException(new PermissionException(),
+                Locale.forLanguageTag("es"));
+
+        assertEquals("operación no permitida", result.getGlobalError());
     }
 
 }

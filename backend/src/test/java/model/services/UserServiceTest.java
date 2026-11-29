@@ -80,7 +80,7 @@ class UserServiceTest {
 
         User result = userService.loginFromId(EXISTING_ID);
 
-        assertEquals(user.getUserName(), result.getUserName());
+        assertEquals("alice", result.getUserName());
     }
 
     @Test
@@ -98,7 +98,7 @@ class UserServiceTest {
 
         User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
 
-        assertEquals(user.getLastName(), result.getLastName());
+        assertEquals("Jones", result.getLastName());
     }
 
     @Test
@@ -107,7 +107,7 @@ class UserServiceTest {
 
         User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
 
-        assertEquals(user.getFirstName(), result.getFirstName());
+        assertEquals("Alicia", result.getFirstName());
     }
 
     @Test
@@ -116,7 +116,7 @@ class UserServiceTest {
 
         User result = userService.updateProfile(EXISTING_ID, "Alicia", "Jones", "alicia@example.com");
 
-        assertEquals(user.getEmail(), result.getEmail());
+        assertEquals("alicia@example.com", result.getEmail());
     }
 
     @Test

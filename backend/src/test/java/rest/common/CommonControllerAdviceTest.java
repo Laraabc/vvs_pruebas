@@ -15,6 +15,7 @@ import org.springframework.context.MessageSource;
 
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
+import es.udc.paproject.backend.model.exceptions.PermissionException;
 import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
 
@@ -26,6 +27,7 @@ class CommonControllerAdviceTest {
     private static final String INSTANCE_NOT_FOUND_KEY = "project.exceptions.InstanceNotFoundException";
     private static final String DUPLICATE_INSTANCE_KEY = "project.exceptions.DuplicateInstanceException";
     private static final Long USER_ID = 7L;
+    private static final String PERMISSION_EXCEPTION_CODE = "project.exceptions.PermissionException";
 
     @Mock
     private MessageSource messageSource;
@@ -81,6 +83,24 @@ class CommonControllerAdviceTest {
 
         verify(messageSource).getMessage(DUPLICATE_INSTANCE_KEY, new Object[] {"user", "alice"},
                 DUPLICATE_INSTANCE_KEY, LOCALE);
+    }
+
+    @Test
+    void testHandlePermissionExceptionReturnsTheMessage() {
+        when(messageSource.getMessage(PERMISSION_EXCEPTION_CODE, null, PERMISSION_EXCEPTION_CODE,
+                LOCALE)).thenReturn("operation not permitted");
+
+        ErrorsDto result = commonControllerAdvice.handlePermissionException(new PermissionException(), LOCALE);
+
+        assertEquals("operation not permitted", result.getGlobalError());
+    }
+
+    @Test
+    void testHandlePermissionExceptionUsesThePermissionMessageKey() {
+        commonControllerAdvice.handlePermissionException(new PermissionException(), LOCALE);
+
+        verify(messageSource).getMessage(PERMISSION_EXCEPTION_CODE, null, PERMISSION_EXCEPTION_CODE,
+                LOCALE);
     }
 
 }
