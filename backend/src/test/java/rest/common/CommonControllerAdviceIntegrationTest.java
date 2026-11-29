@@ -1,6 +1,7 @@
 package rest.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.Locale;
 
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import es.udc.paproject.backend.Application;
+import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.PermissionException;
 import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
@@ -18,21 +20,44 @@ import es.udc.paproject.backend.rest.common.ErrorsDto;
 @ActiveProfiles("test")
 class CommonControllerAdviceIntegrationTest {
 
+    private static final Locale LOCALE = Locale.ENGLISH;
+    private static final String USER_ENTITY_KEY = "project.entities.user";
+    private static final Long USER_ID = 7L;
+
     @Autowired
-    private CommonControllerAdvice advice;
+    private CommonControllerAdvice commonControllerAdvice;
+
+    private InstanceNotFoundException createException() {
+        return new InstanceNotFoundException(USER_ENTITY_KEY, USER_ID);
+    }
+
+    @Test
+    void testHandleInstanceNotFoundExceptionReturnsMessage() {
+        ErrorsDto result = commonControllerAdvice.handleInstanceNotFoundException(createException(), LOCALE);
+
+        assertEquals("user with identifier '7' not found", result.getGlobalError());
+    }
+
+    @Test
+    void testHandleInstanceNotFoundExceptionPassesArgumentsInMessageOrder() {
+        ErrorsDto result = commonControllerAdvice.handleInstanceNotFoundException(createException(), LOCALE);
+
+        assertFalse(result.getGlobalError().contains(USER_ENTITY_KEY));
+    }
 
     @Test
     void testHandlePermissionExceptionReturnsTheEnglishMessage() {
-        ErrorsDto result = advice.handlePermissionException(new PermissionException(), Locale.ENGLISH);
+        ErrorsDto result = commonControllerAdvice.handlePermissionException(new PermissionException(), Locale.ENGLISH);
 
         assertEquals("operation not permitted", result.getGlobalError());
     }
 
     @Test
     void testHandlePermissionExceptionReturnsTheSpanishMessage() {
-        ErrorsDto result = advice.handlePermissionException(new PermissionException(),
+        ErrorsDto result = commonControllerAdvice.handlePermissionException(new PermissionException(),
                 Locale.forLanguageTag("es"));
 
         assertEquals("operación no permitida", result.getGlobalError());
     }
 }
+

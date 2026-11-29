@@ -11,16 +11,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.MessageSource;
 
 import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.model.exceptions.IncorrectPasswordException;
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.PermissionException;
 import es.udc.paproject.backend.model.services.UserService;
+import es.udc.paproject.backend.rest.common.ErrorsDto;
 import es.udc.paproject.backend.rest.controllers.UserController;
 import es.udc.paproject.backend.rest.dtos.AuthenticatedUserDto;
 import es.udc.paproject.backend.rest.dtos.ChangePasswordParamsDto;
 import es.udc.paproject.backend.rest.dtos.UserDto;
+
+import java.util.Locale;
 
 @ExtendWith(MockitoExtension.class)
 class UserControllerTest {
@@ -30,6 +34,9 @@ class UserControllerTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private MessageSource messageSource;
 
     @InjectMocks
     private UserController userController;
@@ -160,5 +167,19 @@ class UserControllerTest {
 
         assertThrows(IncorrectPasswordException.class,
                 () -> userController.changePassword(USER_ID, USER_ID, params));
+    }
+
+    @Test
+    void testHandleIncorrectPasswordException() {
+        Locale locale = Locale.ENGLISH;
+        String localizedMessage = "The password is incorrect";
+        when(messageSource.getMessage("project.exceptions.IncorrectPasswordException",
+                null, "project.exceptions.IncorrectPasswordException", locale))
+                .thenReturn(localizedMessage);
+
+        ErrorsDto result = userController.handleIncorrectPasswordException(
+                new IncorrectPasswordException(), locale);
+
+        assertEquals(localizedMessage, result.getGlobalError());
     }
 }
