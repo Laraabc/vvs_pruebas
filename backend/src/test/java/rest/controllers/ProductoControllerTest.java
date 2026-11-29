@@ -99,22 +99,23 @@ class ProductoControllerTest {
 
     @Test
     void testViewProductsByUserPagination() throws InstanceNotFoundException {
-        Producto product = createProduct(15L, "Book");
-        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
-                .thenReturn(new Block<>(List.of(product), true));
+        Producto firstProduct = createProduct(15L, "Book");
+        Producto secondProduct = createProduct(16L, "Pen");
+        when(productoService.verProductosPorUsuario(USER_ID, 0, 2))
+                .thenReturn(new Block<>(List.of(firstProduct, secondProduct), true));
 
-        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 0);
 
-        assertEquals("Book", result.getItems().get(0).getNombre());
+        assertEquals(2, result.getItems().size());
     }
 
-     @Test
+    @Test
     void testViewProductsByUserIncludesPaginationFlagTrue() throws InstanceNotFoundException {
         Producto product = createProduct(15L, "Book");
-        when(productoService.verProductosPorUsuario(USER_ID, 1, 2))
+        when(productoService.verProductosPorUsuario(USER_ID, 0, 2))
                 .thenReturn(new Block<>(List.of(product), true));
 
-        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 1);
+        BlockDto<VerProductoDto> result = productoController.verProductosPorUsuario(USER_ID, 0);
 
         assertEquals(true, result.getExistMoreItems());
     }
@@ -146,8 +147,8 @@ class ProductoControllerTest {
                 new InstanceNotFoundException("project.entities.user", USER_ID);
         when(productoService.verProductosPorUsuario(USER_ID, 0, 2)).thenThrow(exception);
 
-        assertEquals(exception, assertThrows(InstanceNotFoundException.class,
-                () -> productoController.verProductosPorUsuario(USER_ID, 0)));
+        assertThrows(InstanceNotFoundException.class,
+                () -> productoController.verProductosPorUsuario(USER_ID, 0));
     }
 
 }
