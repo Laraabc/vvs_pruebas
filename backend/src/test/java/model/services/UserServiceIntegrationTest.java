@@ -67,7 +67,7 @@ class UserServiceIntegrationTest {
     void testLoginFromId() throws InstanceNotFoundException {
         User result = userService.loginFromId(user.getId());
 
-        assertEquals(user.getUserName(), result.getUserName());
+        assertEquals("alice", result.getUserName());
     }
 
     @Test
@@ -80,21 +80,21 @@ class UserServiceIntegrationTest {
     void testUpdateProfile() throws InstanceNotFoundException {
         userService.updateProfile(user.getId(), "Alicia", "Jones", "alicia@example.com");
 		
-		assertEquals(user.getLastName(), userService.loginFromId(user.getId()).getLastName());
+		assertEquals("Jones", userService.loginFromId(user.getId()).getLastName());
     }
 
     @Test
     void testUpdateProfilePersistFirstName() throws InstanceNotFoundException {
         userService.updateProfile(user.getId(), "Alicia", "Jones", "alicia@example.com");
 		
-		assertEquals(user.getFirstName(), userService.loginFromId(user.getId()).getFirstName());
+		assertEquals("Alicia", userService.loginFromId(user.getId()).getFirstName());
     }
 
     @Test
     void testUpdateProfilePersistEmail() throws InstanceNotFoundException {
         userService.updateProfile(user.getId(), "Alicia", "Jones", "alicia@example.com");
 		
-		assertEquals(user.getEmail(), userService.loginFromId(user.getId()).getEmail());
+		assertEquals("alicia@example.com", userService.loginFromId(user.getId()).getEmail());
     }
 
     @Test
