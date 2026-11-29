@@ -33,6 +33,14 @@ class UserDtoTest {
         assertEquals("alice", userDto.getUserName());
     }
 
+    @Test
+    void testConstructorWithNullUserName() {
+        UserDto userDto = new UserDto(17L, null, "Alice", "Smith",
+                "alice@example.com", "USER");
+
+        assertNull(userDto.getUserName());
+    }
+
     /*
     @Test
     void testSetUserNameToNullAndGetUserName() {
