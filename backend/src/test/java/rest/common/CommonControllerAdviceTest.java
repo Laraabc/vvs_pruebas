@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
 
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
+import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
 import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
 
@@ -23,6 +24,7 @@ class CommonControllerAdviceTest {
     private static final Locale LOCALE = Locale.ENGLISH;
     private static final String USER_ENTITY_KEY = "project.entities.user";
     private static final String INSTANCE_NOT_FOUND_KEY = "project.exceptions.InstanceNotFoundException";
+    private static final String DUPLICATE_INSTANCE_KEY = "project.exceptions.DuplicateInstanceException";
     private static final Long USER_ID = 7L;
 
     @Mock
@@ -54,6 +56,31 @@ class CommonControllerAdviceTest {
 
         verify(messageSource).getMessage(INSTANCE_NOT_FOUND_KEY, new Object[] {"user", "7"},
                 INSTANCE_NOT_FOUND_KEY, LOCALE);
+    }
+
+    @Test
+    void testHandleDuplicateInstanceExceptionReturnsMessage() {
+        DuplicateInstanceException exception =
+                new DuplicateInstanceException(USER_ENTITY_KEY, "alice");
+        when(messageSource.getMessage(USER_ENTITY_KEY, null, USER_ENTITY_KEY, LOCALE)).thenReturn("user");
+        when(messageSource.getMessage(DUPLICATE_INSTANCE_KEY, new Object[] {"user", "alice"},
+                DUPLICATE_INSTANCE_KEY, LOCALE)).thenReturn("user 'alice' already exists");
+
+        ErrorsDto result = commonControllerAdvice.handleDuplicateInstanceException(exception, LOCALE);
+
+        assertEquals("user 'alice' already exists", result.getGlobalError());
+    }
+
+    @Test
+    void testHandleDuplicateInstanceExceptionPassesArgumentsInMessageOrder() {
+        DuplicateInstanceException exception =
+                new DuplicateInstanceException(USER_ENTITY_KEY, "alice");
+        when(messageSource.getMessage(USER_ENTITY_KEY, null, USER_ENTITY_KEY, LOCALE)).thenReturn("user");
+
+        commonControllerAdvice.handleDuplicateInstanceException(exception, LOCALE);
+
+        verify(messageSource).getMessage(DUPLICATE_INSTANCE_KEY, new Object[] {"user", "alice"},
+                DUPLICATE_INSTANCE_KEY, LOCALE);
     }
 
 }

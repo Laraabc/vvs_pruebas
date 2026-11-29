@@ -19,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import java.util.UUID;
+import java.util.Locale;
+
+import es.udc.paproject.backend.model.exceptions.IncorrectPasswordException;
 import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.model.entities.UserDao;
@@ -51,8 +55,9 @@ class UserControllerSignUpLoginIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        user = new User("user", passwordEncoder.encode("password"),
-                "Alice", "Owner", "alice@example.com");
+        String suffix = UUID.randomUUID().toString();
+        user = new User("user" + suffix, passwordEncoder.encode("password"),
+                "Alice", "Owner", suffix + "@example.com");
         user.setRole(User.RoleType.USER);
         userDao.save(user);
 
@@ -136,34 +141,32 @@ class UserControllerSignUpLoginIntegrationTest {
     @Test
     void testSignUpWithDuplicateUserName() {
         assertThrows(DuplicateInstanceException.class,
-                () -> userController.signUp(createUserDto("user", "secret")));
+                () -> userController.signUp(createUserDto(user.getUserName(), "secret")));
     }
 
     @Test
-    void testSignUpWithDuplicateUserNameDoesNotSave() {
-        assertThrows(DuplicateInstanceException.class,
-                () -> userController.signUp(createUserDto("user", "secret")));
-
-        assertEquals(1, userDao.count());
+    void testSignUpWithDuplicateUserNameDoesNotSave() throws DuplicateInstanceException {
+        long countBeforeDuplicate = userDao.count();
+        assertEquals(countBeforeDuplicate, countAfterDuplicateSignUp());
     }
 
     @Test
     void testLoginReturnsUserName() throws IncorrectLoginException {
-        AuthenticatedUserDto result = userController.login(createLoginParams("user", "password"));
+        AuthenticatedUserDto result = userController.login(createLoginParams(user.getUserName(), "password"));
 
-        assertEquals("user", result.getUserDto().getUserName());
+        assertEquals(user.getUserName(), result.getUserDto().getUserName());
     }
 
     @Test
     void testLoginReturnsValidServiceToken() throws IncorrectLoginException {
-        AuthenticatedUserDto result = userController.login(createLoginParams("user", "password"));
+        AuthenticatedUserDto result = userController.login(createLoginParams(user.getUserName(), "password"));
 
         assertEquals(user.getId(), jwtGenerator.getInfo(result.getServiceToken()).getUserId());
     }
 
     @Test
     void testLoginDoesNotReturnPassword() throws IncorrectLoginException {
-        AuthenticatedUserDto result = userController.login(createLoginParams("user", "password"));
+        AuthenticatedUserDto result = userController.login(createLoginParams(user.getUserName(), "password"));
 
         assertNull(result.getUserDto().getPassword());
     }
@@ -171,12 +174,45 @@ class UserControllerSignUpLoginIntegrationTest {
     @Test
     void testLoginWithIncorrectPassword() {
         assertThrows(IncorrectLoginException.class,
-                () -> userController.login(createLoginParams("user", "wrong-password")));
+                () -> userController.login(createLoginParams(user.getUserName(), "wrong-password")));
     }
 
     @Test
     void testLoginWithNonExistentUser() {
         assertThrows(IncorrectLoginException.class,
                 () -> userController.login(createLoginParams("unknown", "password")));
+    }
+
+    @Test
+    void testHandleIncorrectLoginExceptionUsesEnglishMessage() {
+        assertEquals("incorrect user or password", userController.handleIncorrectLoginException(
+                new IncorrectLoginException("alice", "wrong"), Locale.ENGLISH).getGlobalError());
+    }
+
+    @Test
+    void testHandleIncorrectLoginExceptionUsesSpanishMessage() {
+        assertEquals("usuario o contraseña erróneos", userController.handleIncorrectLoginException(
+                new IncorrectLoginException("alice", "wrong"), Locale.forLanguageTag("es")).getGlobalError());
+    }
+
+    @Test
+    void testHandleIncorrectPasswordExceptionUsesEnglishMessage() {
+        assertEquals("Incorrect password", userController.handleIncorrectPasswordException(
+                new IncorrectPasswordException(), Locale.ENGLISH).getGlobalError());
+    }
+
+    @Test
+    void testHandleIncorrectPasswordExceptionUsesSpanishMessage() {
+        assertEquals("Contraseña errónea", userController.handleIncorrectPasswordException(
+                new IncorrectPasswordException(), Locale.forLanguageTag("es")).getGlobalError());
+    }
+
+    private long countAfterDuplicateSignUp() throws DuplicateInstanceException {
+        try {
+            userController.signUp(createUserDto(user.getUserName(), "secret"));
+        } catch (DuplicateInstanceException expected) {
+            return userDao.count();
+        }
+        throw new AssertionError("Expected duplicate user name to be rejected");
     }
 }

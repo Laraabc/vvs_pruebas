@@ -1,27 +1,38 @@
 package rest.controllers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
+import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
+import es.udc.paproject.backend.model.exceptions.IncorrectLoginException;
 import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.model.exceptions.IncorrectPasswordException;
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
 import es.udc.paproject.backend.model.exceptions.PermissionException;
 import es.udc.paproject.backend.model.services.UserService;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
+import es.udc.paproject.backend.rest.common.JwtGenerator;
 import es.udc.paproject.backend.rest.controllers.UserController;
 import es.udc.paproject.backend.rest.dtos.AuthenticatedUserDto;
 import es.udc.paproject.backend.rest.dtos.ChangePasswordParamsDto;
+import es.udc.paproject.backend.rest.dtos.LoginParamsDto;
 import es.udc.paproject.backend.rest.dtos.UserDto;
 
 import java.util.Locale;
@@ -37,6 +48,9 @@ class UserControllerTest {
 
     @Mock
     private MessageSource messageSource;
+
+    @Mock
+    private JwtGenerator jwtGenerator;
 
     @InjectMocks
     private UserController userController;
@@ -65,6 +79,131 @@ class UserControllerTest {
         params.setOldPassword(oldPassword);
         params.setNewPassword(newPassword);
         return params;
+    }
+
+    private LoginParamsDto createLoginParams(String userName, String password) {
+        LoginParamsDto params = new LoginParamsDto();
+        params.setUserName(userName);
+        params.setPassword(password);
+        return params;
+    }
+
+    @AfterEach
+    void clearRequestContext() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    private void prepareSignupRequest() throws DuplicateInstanceException {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(
+                new MockHttpServletRequest("POST", "/users/signUp")));
+        doAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            user.setId(USER_ID);
+            user.setRole(User.RoleType.USER);
+            return null;
+        }).when(userService).signUp(org.mockito.ArgumentMatchers.any(User.class));
+        when(jwtGenerator.generate(org.mockito.ArgumentMatchers.any(
+                es.udc.paproject.backend.rest.common.JwtInfo.class))).thenReturn(SERVICE_TOKEN);
+    }
+
+    @Test
+    void testHandleIncorrectLoginExceptionReturnsLocalizedMessage() {
+        Locale locale = Locale.ENGLISH;
+        String localizedMessage = "The credentials are incorrect";
+        when(messageSource.getMessage("project.exceptions.IncorrectLoginException",
+                null, "project.exceptions.IncorrectLoginException", locale))
+                .thenReturn(localizedMessage);
+
+        ErrorsDto result = userController.handleIncorrectLoginException(
+                new IncorrectLoginException("alice", "wrong"), locale);
+
+        assertEquals(localizedMessage, result.getGlobalError());
+    }
+
+    @Test
+    void testHandleIncorrectLoginExceptionUsesMessageSource() {
+        Locale locale = Locale.ENGLISH;
+        userController.handleIncorrectLoginException(
+                new IncorrectLoginException("alice", "wrong"), locale);
+        verify(messageSource).getMessage("project.exceptions.IncorrectLoginException",
+                null, "project.exceptions.IncorrectLoginException", locale);
+    }
+
+    @Test
+    void testHandleIncorrectPasswordExceptionUsesMessageSource() {
+        Locale locale = Locale.ENGLISH;
+        userController.handleIncorrectPasswordException(new IncorrectPasswordException(), locale);
+        verify(messageSource).getMessage("project.exceptions.IncorrectPasswordException",
+                null, "project.exceptions.IncorrectPasswordException", locale);
+    }
+
+    @Test
+    void testSignUpReturnsCreatedStatus() throws DuplicateInstanceException {
+        prepareSignupRequest();
+        ResponseEntity<AuthenticatedUserDto> result =
+                userController.signUp(createUserDto("bob", "Alice", "Smith", "bob@example.com"));
+        assertEquals(HttpStatus.CREATED, result.getStatusCode());
+    }
+
+    @Test
+    void testSignUpReturnsLocationWithAssignedId() throws DuplicateInstanceException {
+        prepareSignupRequest();
+        ResponseEntity<AuthenticatedUserDto> result =
+                userController.signUp(createUserDto("bob", "Alice", "Smith", "bob@example.com"));
+        assertEquals("/users/signUp/" + USER_ID, result.getHeaders().getLocation().getPath());
+    }
+
+    @Test
+    void testSignUpPassesConvertedUserToService() throws DuplicateInstanceException {
+        prepareSignupRequest();
+        userController.signUp(createUserDto("bob", "Alice", "Smith", "bob@example.com"));
+        verify(userService).signUp(org.mockito.ArgumentMatchers.argThat(
+                user -> "bob".equals(user.getUserName()) && "Alice".equals(user.getFirstName())));
+    }
+
+    @Test
+    void testSignUpPropagatesDuplicateUserName() throws DuplicateInstanceException {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(
+                new MockHttpServletRequest("POST", "/users/signUp")));
+        doThrow(new DuplicateInstanceException("project.entities.user", "bob"))
+                .when(userService).signUp(org.mockito.ArgumentMatchers.any(User.class));
+        assertThrows(DuplicateInstanceException.class, () -> userController.signUp(
+                createUserDto("bob", "Alice", "Smith", "bob@example.com")));
+    }
+
+    @Test
+    void testLoginReturnsAuthenticatedUserName() throws IncorrectLoginException {
+        when(userService.login("alice", "password")).thenReturn(createUser());
+        when(jwtGenerator.generate(org.mockito.ArgumentMatchers.any(
+                es.udc.paproject.backend.rest.common.JwtInfo.class))).thenReturn(SERVICE_TOKEN);
+        AuthenticatedUserDto result = userController.login(createLoginParams("alice", "password"));
+        assertEquals("alice", result.getUserDto().getUserName());
+    }
+
+    @Test
+    void testLoginReturnsGeneratedServiceToken() throws IncorrectLoginException {
+        when(userService.login("alice", "password")).thenReturn(createUser());
+        when(jwtGenerator.generate(org.mockito.ArgumentMatchers.any(
+                es.udc.paproject.backend.rest.common.JwtInfo.class))).thenReturn(SERVICE_TOKEN);
+        AuthenticatedUserDto result = userController.login(createLoginParams("alice", "password"));
+        assertEquals(SERVICE_TOKEN, result.getServiceToken());
+    }
+
+    @Test
+    void testLoginCallsServiceWithSubmittedCredentials() throws IncorrectLoginException {
+        when(userService.login("alice", "password")).thenReturn(createUser());
+        when(jwtGenerator.generate(org.mockito.ArgumentMatchers.any(
+                es.udc.paproject.backend.rest.common.JwtInfo.class))).thenReturn(SERVICE_TOKEN);
+        userController.login(createLoginParams("alice", "password"));
+        verify(userService).login("alice", "password");
+    }
+
+    @Test
+    void testLoginPropagatesIncorrectCredentials() throws IncorrectLoginException {
+        when(userService.login("alice", "wrong"))
+                .thenThrow(new IncorrectLoginException("alice", "wrong"));
+        assertThrows(IncorrectLoginException.class,
+                () -> userController.login(createLoginParams("alice", "wrong")));
     }
 
     @Test

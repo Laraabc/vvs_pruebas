@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import es.udc.paproject.backend.rest.common.JwtGeneratorImpl;
+import es.udc.paproject.backend.rest.common.JwtInfo;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
@@ -44,6 +45,18 @@ class JwtGeneratorImplTest {
         String token = createToken(7L, "USER");
 
         assertEquals("USER", jwtGenerator.getInfo(token).getRole());
+    }
+
+    @Test
+    void testGenerateCreatesTokenWithUserId() {
+        String token = jwtGenerator.generate(new JwtInfo(19L, "USER"));
+        assertEquals(19L, jwtGenerator.getInfo(token).getUserId());
+    }
+
+    @Test
+    void testGenerateCreatesTokenWithRole() {
+        String token = jwtGenerator.generate(new JwtInfo(19L, "ADMIN"));
+        assertEquals("ADMIN", jwtGenerator.getInfo(token).getRole());
     }
 
 }

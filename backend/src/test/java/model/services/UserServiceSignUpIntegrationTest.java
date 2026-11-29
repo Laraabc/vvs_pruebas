@@ -13,6 +13,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.model.entities.UserDao;
@@ -38,14 +40,15 @@ class UserServiceSignUpIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        user = new User("bob", "plain-password", "Bob", "Smith", "bob@example.com");
+        String suffix = UUID.randomUUID().toString();
+        user = new User("bob" + suffix, "plain-password", "Bob", "Smith", suffix + "@example.com");
     }
 
     @Test
     void testSignUpPersistsUserName() throws DuplicateInstanceException {
         userService.signUp(user);
 
-        assertEquals("bob", userDao.findById(user.getId()).get().getUserName());
+        assertEquals(user.getUserName(), userDao.findById(user.getId()).get().getUserName());
     }
 
     @Test
@@ -66,7 +69,7 @@ class UserServiceSignUpIntegrationTest {
     void testSignUpPersistsEmail() throws DuplicateInstanceException {
         userService.signUp(user);
 
-        assertEquals("bob@example.com", userDao.findById(user.getId()).get().getEmail());
+        assertEquals(user.getEmail(), userDao.findById(user.getId()).get().getEmail());
     }
 
     @Test
@@ -95,13 +98,13 @@ class UserServiceSignUpIntegrationTest {
     void testSignUpThenLogin() throws DuplicateInstanceException, IncorrectLoginException {
         userService.signUp(user);
 
-        assertEquals(user.getId(), userService.login("bob", "plain-password").getId());
+        assertEquals(user.getId(), userService.login(user.getUserName(), "plain-password").getId());
     }
 
     @Test
     void testSignUpWithDuplicateUserName() throws DuplicateInstanceException {
         userService.signUp(user);
-        User duplicate = new User("bob", "other-password", "Robert", "Jones", "robert@example.com");
+        User duplicate = duplicateUser();
 
         assertThrows(DuplicateInstanceException.class,
                 () -> userService.signUp(duplicate));
@@ -110,11 +113,20 @@ class UserServiceSignUpIntegrationTest {
     @Test
     void testSignUpWithDuplicateUserNameDoesNotSave() throws DuplicateInstanceException {
         userService.signUp(user);
-        User duplicate = new User("bob", "other-password", "Robert", "Jones", "robert@example.com");
+        long countBeforeDuplicate = userDao.count();
+        assertEquals(countBeforeDuplicate, countAfterDuplicateSignUp());
+    }
 
-        assertThrows(DuplicateInstanceException.class,
-                () -> userService.signUp(duplicate));
+    private User duplicateUser() {
+        return new User(user.getUserName(), "other-password", "Robert", "Jones", "robert@example.com");
+    }
 
-        assertEquals(1, userDao.count());
+    private long countAfterDuplicateSignUp() throws DuplicateInstanceException {
+        try {
+            userService.signUp(duplicateUser());
+        } catch (DuplicateInstanceException expected) {
+            return userDao.count();
+        }
+        throw new AssertionError("Expected duplicate user name to be rejected");
     }
 }

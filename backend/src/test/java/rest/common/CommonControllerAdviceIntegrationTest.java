@@ -12,6 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
+import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
 import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
 import es.udc.paproject.backend.rest.common.ErrorsDto;
 
@@ -42,6 +43,20 @@ class CommonControllerAdviceIntegrationTest {
         ErrorsDto result = commonControllerAdvice.handleInstanceNotFoundException(createException(), LOCALE);
 
         assertFalse(result.getGlobalError().contains(USER_ENTITY_KEY));
+    }
+
+    @Test
+    void testHandleDuplicateInstanceExceptionUsesEnglishMessage() {
+        ErrorsDto result = commonControllerAdvice.handleDuplicateInstanceException(
+                new DuplicateInstanceException(USER_ENTITY_KEY, "alice"), Locale.ENGLISH);
+        assertEquals("user 'alice' already exists", result.getGlobalError());
+    }
+
+    @Test
+    void testHandleDuplicateInstanceExceptionUsesSpanishMessage() {
+        ErrorsDto result = commonControllerAdvice.handleDuplicateInstanceException(
+                new DuplicateInstanceException(USER_ENTITY_KEY, "bob"), Locale.forLanguageTag("es"));
+        assertEquals("ya existe usuario 'bob'", result.getGlobalError());
     }
 
 }

@@ -36,4 +36,16 @@ class JwtGeneratorImplIntegrationTest {
         assertEquals("USER", jwtGenerator.getInfo(token).getRole());
     }
 
+    @Test
+    void testGeneratePersistsUserIdInToken() {
+        String token = jwtGenerator.generate(new JwtInfo(19L, "USER"));
+        assertEquals(19L, jwtGenerator.getInfo(token).getUserId());
+    }
+
+    @Test
+    void testGeneratePersistsRoleInToken() {
+        String token = jwtGenerator.generate(new JwtInfo(19L, "ADMIN"));
+        assertEquals("ADMIN", jwtGenerator.getInfo(token).getRole());
+    }
+
 }

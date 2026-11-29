@@ -2,235 +2,309 @@ package rest.controllers;
 
 import es.udc.paproject.backend.Application;
 import es.udc.paproject.backend.model.entities.User;
-import es.udc.paproject.backend.model.exceptions.DuplicateInstanceException;
-import es.udc.paproject.backend.model.exceptions.IncorrectLoginException;
-import es.udc.paproject.backend.model.exceptions.InstanceNotFoundException;
-import es.udc.paproject.backend.model.services.UserService;
-import es.udc.paproject.backend.rest.common.CommonControllerAdvice;
-import es.udc.paproject.backend.rest.common.JwtGenerator;
-import es.udc.paproject.backend.rest.common.JwtInfo;
-import es.udc.paproject.backend.rest.controllers.UserController;
+import es.udc.paproject.backend.model.entities.UserDao;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ContextConfiguration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@WebMvcTest(controllers = UserController.class)
-@ContextConfiguration(classes = Application.class)
+@SpringBootTest(classes = Application.class)
+@ActiveProfiles("test")
 @AutoConfigureMockMvc(addFilters = false)
-@Import(CommonControllerAdvice.class)
+@Transactional
 class UserControllerWebMvcTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private UserDao userDao;
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
+    private User user;
+    private String signUpUserName;
+    private String signUpEmail;
 
-    @MockBean
-    private UserService userService;
+    @BeforeEach
+    void setUp() {
+        String suffix = UUID.randomUUID().toString();
+        user = new User("login" + suffix, passwordEncoder.encode("secret"), "Alice",
+                "Example", "login" + suffix + "@example.com");
+        user.setRole(User.RoleType.USER);
+        userDao.save(user);
+        signUpUserName = "signup" + suffix;
+        signUpEmail = signUpUserName + "@example.com";
+    }
 
-    @MockBean
-    private JwtGenerator jwtGenerator;
+    private String signUpContent(String userName, String email) {
+        return """
+                {"userName":"%s","password":"secret","firstName":"Alice",
+                 "lastName":"Example","email":"%s"}
+                """.formatted(userName, email);
+    }
+
+    private String loginContent(String userName, String password) {
+        return """
+                {"userName":"%s","password":"%s"}
+                """.formatted(userName, password);
+    }
 
     @Test
-    void signUpDevuelveUsuarioAutenticadoYLocation() throws Exception {
-        when(jwtGenerator.generate(any(JwtInfo.class))).thenReturn("service-token");
-        doAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(42L);
-            user.setRole(User.RoleType.USER);
-            return null;
-        }).when(userService).signUp(any(User.class));
+    void signUpReturnsCreatedStatus() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
+                .andExpect(status().isCreated());
+    }
 
-        mockMvc.perform(post("/users/signUp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"userName":"alice","password":"secret","firstName":"Alice",
-                                 "lastName":"Example","email":"alice@example.com"}
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(header -> assertTrue(header.getResponse().getHeader("Location")
-                        .endsWith("/users/signUp/42")))
-                .andExpect(jsonPath("$.serviceToken").value("service-token"))
-                .andExpect(jsonPath("$.user.id").value(42))
-                .andExpect(jsonPath("$.user.userName").value("alice"))
+    @Test
+    void signUpReturnsLocationContainingCreatedUserId() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
+                .andExpect(header().string("Location", endsWith("/users/signUp/"
+                        + userDao.findByUserName(signUpUserName).orElseThrow().getId())));
+    }
+
+    @Test
+    void signUpReturnsServiceToken() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
+                .andExpect(jsonPath("$.serviceToken").isNotEmpty());
+    }
+
+    @Test
+    void signUpReturnsCreatedUserId() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
+                .andExpect(jsonPath("$.user.id").isNumber());
+    }
+
+    @Test
+    void signUpReturnsUserName() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
+                .andExpect(jsonPath("$.user.userName").value(signUpUserName));
+    }
+
+    @Test
+    void signUpReturnsUserRole() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, signUpEmail)))
                 .andExpect(jsonPath("$.user.role").value("USER"));
-
-        verify(userService).signUp(any(User.class));
-        verify(jwtGenerator).generate(any(JwtInfo.class));
     }
 
     @Test
-    void signUpRechazaCamposInvalidos() throws Exception {
-        mockMvc.perform(post("/users/signUp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"userName":"alice","password":"secret","firstName":"Alice",
-                                 "lastName":"Example","email":"not-an-email"}
-                                """))
-                .andExpect(status().isBadRequest())
+    void signUpRejectsInvalidEmail() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, "invalid-email")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void signUpIdentifiesInvalidEmailField() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(signUpUserName, "invalid-email")))
                 .andExpect(jsonPath("$.fieldErrors[0].fieldName").value("email"));
-
-        verify(userService, never()).signUp(any(User.class));
     }
 
     @Test
-    void signUpMapeaNombreDuplicadoARespuestaBadRequest() throws Exception {
-        doThrow(new DuplicateInstanceException("project.entities.user", "alice"))
-                .when(userService).signUp(any(User.class));
-
-        mockMvc.perform(post("/users/signUp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"userName":"alice","password":"secret","firstName":"Alice",
-                                 "lastName":"Example","email":"alice@example.com"}
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.globalError").exists());
+    void signUpRejectsDuplicateUserName() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(user.getUserName(), signUpEmail)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
-    void loginDevuelveUsuarioAutenticadoYToken() throws Exception {
-        User user = usuario(42L, "alice");
-        when(userService.login("alice", "secret")).thenReturn(user);
-        when(jwtGenerator.generate(any(JwtInfo.class))).thenReturn("login-token");
-
-        mockMvc.perform(post("/users/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"userName":"alice","password":"secret"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.serviceToken").value("login-token"))
-                .andExpect(jsonPath("$.user.userName").value("alice"))
-                .andExpect(jsonPath("$.user.id").value(42));
+    void signUpReturnsDuplicateUserError() throws Exception {
+        mockMvc.perform(post("/users/signUp").contentType(MediaType.APPLICATION_JSON)
+                        .content(signUpContent(user.getUserName(), signUpEmail)))
+                .andExpect(jsonPath("$.globalError").isNotEmpty());
     }
 
     @Test
-    void loginMapeaCredencialesIncorrectasA404() throws Exception {
-        when(userService.login("alice", "wrong"))
-                .thenThrow(new IncorrectLoginException("alice", "wrong"));
-
-        mockMvc.perform(post("/users/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"userName":"alice","password":"wrong"}
-                                """))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.globalError")
-                        .value("incorrect user or password"));
+    void loginReturnsOkStatus() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "secret")))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void loginRechazaNombreDeUsuarioAusente() throws Exception {
-        mockMvc.perform(post("/users/login")
-                        .contentType(MediaType.APPLICATION_JSON)
+    void loginReturnsServiceToken() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "secret")))
+                .andExpect(jsonPath("$.serviceToken").isNotEmpty());
+    }
+
+    @Test
+    void loginReturnsUserName() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "secret")))
+                .andExpect(jsonPath("$.user.userName").value(user.getUserName()));
+    }
+
+    @Test
+    void loginReturnsUserId() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "secret")))
+                .andExpect(jsonPath("$.user.id").value(user.getId()));
+    }
+
+    @Test
+    void loginMapsIncorrectCredentialsToNotFound() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "wrong")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void loginReturnsIncorrectCredentialsMessage() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginContent(user.getUserName(), "wrong")))
+                .andExpect(jsonPath("$.globalError").value("incorrect user or password"));
+    }
+
+    @Test
+    void loginRejectsMissingUserName() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"password":"secret"}
                                 """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors[0].fieldName").value("userName"));
-
-        verify(userService, never()).login(any(), any());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
-    void loginFromServiceTokenDevuelveElTokenRecibido() throws Exception {
-        Long userId = 42L;
-        when(userService.loginFromId(userId)).thenReturn(usuario(userId, "alice"));
-
-        mockMvc.perform(post("/users/loginFromServiceToken")
-                        .requestAttr("userId", userId)
-                        .requestAttr("serviceToken", "existing-token"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.serviceToken").value("existing-token"))
-                .andExpect(jsonPath("$.user.userName").value("alice"));
-    }
-
-    @Test
-    void loginFromServiceTokenMapeaUsuarioInexistenteA404() throws Exception {
-        Long userId = 999L;
-        when(userService.loginFromId(userId))
-                .thenThrow(new InstanceNotFoundException("project.entities.user", userId));
-
-        mockMvc.perform(post("/users/loginFromServiceToken")
-                        .requestAttr("userId", userId)
-                        .requestAttr("serviceToken", "existing-token"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.globalError").exists());
-    }
-
-    @Test
-    void updateProfileDevuelvePerfilActualizadoCuandoCoincidenLosIds() throws Exception {
-        Long userId = 42L;
-        User user = usuario(userId, "alice");
-        user.setFirstName("Alicia");
-        user.setLastName("Example");
-        user.setEmail("alicia@example.com");
-        when(userService.updateProfile(userId, "Alicia", "Example", "alicia@example.com"))
-                .thenReturn(user);
-
-        mockMvc.perform(put("/users/{id}", userId)
-                        .requestAttr("userId", userId)
-                        .contentType(MediaType.APPLICATION_JSON)
+    void loginIdentifiesMissingUserNameField() throws Exception {
+        mockMvc.perform(post("/users/login").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"Alicia","lastName":"Example",
-                                 "email":"alicia@example.com"}
+                                {"password":"secret"}
                                 """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userName").value("alice"))
-                .andExpect(jsonPath("$.firstName").value("Alicia"))
+                .andExpect(jsonPath("$.fieldErrors[0].fieldName").value("userName"));
+    }
+
+    @Test
+    void loginFromServiceTokenReturnsOkStatus() throws Exception {
+        mockMvc.perform(post("/users/loginFromServiceToken")
+                        .requestAttr("userId", user.getId())
+                        .requestAttr("serviceToken", "existing-token"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void loginFromServiceTokenReturnsReceivedToken() throws Exception {
+        mockMvc.perform(post("/users/loginFromServiceToken")
+                        .requestAttr("userId", user.getId())
+                        .requestAttr("serviceToken", "existing-token"))
+                .andExpect(jsonPath("$.serviceToken").value("existing-token"));
+    }
+
+    @Test
+    void loginFromServiceTokenReturnsUserName() throws Exception {
+        mockMvc.perform(post("/users/loginFromServiceToken")
+                        .requestAttr("userId", user.getId())
+                        .requestAttr("serviceToken", "existing-token"))
+                .andExpect(jsonPath("$.user.userName").value(user.getUserName()));
+    }
+
+    @Test
+    void loginFromServiceTokenMapsMissingUserToNotFound() throws Exception {
+        mockMvc.perform(post("/users/loginFromServiceToken")
+                        .requestAttr("userId", -999L)
+                        .requestAttr("serviceToken", "existing-token"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void loginFromServiceTokenReturnsMissingUserError() throws Exception {
+        mockMvc.perform(post("/users/loginFromServiceToken")
+                        .requestAttr("userId", -999L)
+                        .requestAttr("serviceToken", "existing-token"))
+                .andExpect(jsonPath("$.globalError").isNotEmpty());
+    }
+
+    @Test
+    void updateProfileReturnsOkStatus() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileContent()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateProfileReturnsUserName() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileContent()))
+                .andExpect(jsonPath("$.userName").value(user.getUserName()));
+    }
+
+    @Test
+    void updateProfileReturnsUpdatedFirstName() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileContent()))
+                .andExpect(jsonPath("$.firstName").value("Alicia"));
+    }
+
+    @Test
+    void updateProfileReturnsUpdatedEmail() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileContent()))
                 .andExpect(jsonPath("$.email").value("alicia@example.com"));
     }
 
     @Test
-    void updateProfileProhibeModificarOtroUsuario() throws Exception {
-        mockMvc.perform(put("/users/{id}", 43L)
-                        .requestAttr("userId", 42L)
+    void updateProfileRejectsDifferentUserId() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId() + 1).requestAttr("userId", user.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"firstName":"Alicia","lastName":"Example",
-                                 "email":"alicia@example.com"}
-                                """))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.globalError").exists());
-
-        verify(userService, never()).updateProfile(any(), any(), any(), any());
+                        .content(profileContent()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void updateProfileRechazaEmailInvalido() throws Exception {
-        mockMvc.perform(put("/users/{id}", 42L)
-                        .requestAttr("userId", 42L)
+    void updateProfileReturnsPermissionError() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId() + 1).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileContent()))
+                .andExpect(jsonPath("$.globalError").isNotEmpty());
+    }
+
+    @Test
+    void updateProfileRejectsInvalidEmail() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"Alicia","lastName":"Example","email":"invalid-email"}
                                 """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors[0].fieldName").value("email"));
-
-        verify(userService, never()).updateProfile(any(), any(), any(), any());
+                .andExpect(status().isBadRequest());
     }
 
-    private User usuario(Long id, String userName) {
-        User user = new User(userName, "encoded", "Alice", "Example", userName + "@example.com");
-        user.setId(id);
-        user.setRole(User.RoleType.USER);
-        return user;
+    @Test
+    void updateProfileIdentifiesInvalidEmailField() throws Exception {
+        mockMvc.perform(put("/users/{id}", user.getId()).requestAttr("userId", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Alicia","lastName":"Example","email":"invalid-email"}
+                                """))
+                .andExpect(jsonPath("$.fieldErrors[0].fieldName").value("email"));
+    }
+
+    private String profileContent() {
+        return """
+                {"firstName":"Alicia","lastName":"Example","email":"alicia@example.com"}
+                """;
     }
 }
