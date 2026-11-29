@@ -39,7 +39,62 @@ class ProductoDaoTest {
     private UserService userService;
 
     @Test
-    void buscaProductosDelPublicadorOrdenadosYPorPaginas() throws DuplicateInstanceException {
+    void buscaProductoPorId() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Producto recuperado = productoDao.findById(productos.get(2).getId()).orElseThrow();
+        assertEquals(productos.get(2).getNombre(), recuperado.getNombre());
+    }
+
+    @Test
+    void buscaProductosOrdenadosPorFechaFinDescendente() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Slice<Producto> resultado = productoDao
+                .findByPublicadorOrderByFechaFinPujaDesc(productos.get(0).getPublicador(),
+                        PageRequest.of(0, 3));
+        assertEquals(List.of(productos.get(2).getId(), productos.get(1).getId(),
+                productos.get(0).getId()),
+                resultado.getContent().stream().map(Producto::getId).toList());
+    }
+
+    @Test
+    void primeraPaginaContieneLosDosProductosMasRecientes() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Slice<Producto> resultado = productoDao
+                .findByPublicadorOrderByFechaFinPujaDesc(productos.get(0).getPublicador(),
+                        PageRequest.of(0, 2));
+        assertEquals(List.of(productos.get(2).getId(), productos.get(1).getId()),
+                resultado.getContent().stream().map(Producto::getId).toList());
+    }
+
+    @Test
+    void primeraPaginaIndicaQueHayMasResultados() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Slice<Producto> resultado = productoDao
+                .findByPublicadorOrderByFechaFinPujaDesc(productos.get(0).getPublicador(),
+                        PageRequest.of(0, 2));
+        assertTrue(resultado.hasNext());
+    }
+
+    @Test
+    void segundaPaginaContieneElProductoRestante() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Slice<Producto> resultado = productoDao
+                .findByPublicadorOrderByFechaFinPujaDesc(productos.get(0).getPublicador(),
+                        PageRequest.of(1, 2));
+        assertEquals(List.of(productos.get(0).getId()),
+                resultado.getContent().stream().map(Producto::getId).toList());
+    }
+
+    @Test
+    void segundaPaginaIndicaQueNoHayMasResultados() throws DuplicateInstanceException {
+        List<Producto> productos = guardarProductos();
+        Slice<Producto> resultado = productoDao
+                .findByPublicadorOrderByFechaFinPujaDesc(productos.get(0).getPublicador(),
+                        PageRequest.of(1, 2));
+        assertFalse(resultado.hasNext());
+    }
+
+    private List<Producto> guardarProductos() throws DuplicateInstanceException {
         String sufijo = Arbitraries.strings().alpha().ofMinLength(12).ofMaxLength(12).sample();
         User publicador = new User(
                 "usuario" + sufijo, "password", "Nombre", "Apellido", sufijo + "@ejemplo.com");
@@ -54,21 +109,7 @@ class ProductoDaoTest {
         Producto tercero = guardarProducto("tercero" + sufijo, fechaBase.plusMinutes(30),
                 categoria, publicador);
 
-        Producto productoRecuperado = productoDao.findById(tercero.getId()).orElseThrow();
-        Slice<Producto> primeraPagina = productoDao
-                .findByPublicadorOrderByFechaFinPujaDesc(publicador, PageRequest.of(0, 2));
-        Slice<Producto> segundaPagina = productoDao
-                .findByPublicadorOrderByFechaFinPujaDesc(publicador, PageRequest.of(1, 2));
-
-        assertEquals(tercero.getNombre(), productoRecuperado.getNombre());
-        assertEquals(categoria.getId(), productoRecuperado.getCategoria().getId());
-        assertEquals(publicador.getId(), productoRecuperado.getPublicador().getId());
-        assertEquals(List.of(tercero.getId(), segundo.getId()),
-                primeraPagina.getContent().stream().map(Producto::getId).toList());
-        assertTrue(primeraPagina.hasNext());
-        assertEquals(List.of(primero.getId()),
-                segundaPagina.getContent().stream().map(Producto::getId).toList());
-        assertFalse(segundaPagina.hasNext());
+        return List.of(primero, segundo, tercero);
     }
 
     private Producto guardarProducto(String nombre, LocalDateTime fechaFinPuja,

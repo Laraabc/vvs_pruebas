@@ -7,96 +7,146 @@ import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.rest.dtos.DetallesProductoDto;
 import es.udc.paproject.backend.rest.dtos.ProductoConversor;
 import es.udc.paproject.backend.rest.dtos.ResumenProductoDto;
-import net.jqwik.api.Arbitraries;
-import net.jqwik.api.Arbitrary;
-import net.jqwik.api.ForAll;
-import net.jqwik.api.Provide;
-import net.jqwik.api.Property;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProductoConversorTest {
 
-    @Property
-    void convierteLosCamposDelProductoADetalles(
-            @ForAll("identificadores") long id,
-            @ForAll("nombres") String nombre,
-            @ForAll boolean tienePujas) {
-        LocalDateTime fechaPublicacion = LocalDateTime.now().withNano(0);
-        Categoria categoria = new Categoria("categoria");
-        categoria.setId(id + 1);
-        User publicador = new User("usuario", "password", "Nombre", "Apellido", "u@ejemplo.com");
-        Producto producto = new Producto(id, nombre, "descripcion", fechaPublicacion,
-                fechaPublicacion.plusMinutes(120).plusSeconds(30), 25.5, 40.75,
-                "envio", categoria, publicador);
-        if (tienePujas) {
-            producto.setPujaGanadora(new Puja());
-        }
-
-        DetallesProductoDto dto = ProductoConversor.toDetallesProductoDto(producto);
-
-        assertEquals(id, dto.getId());
-        assertEquals(nombre, dto.getNombre());
-        assertEquals("descripcion", dto.getDescripcion());
-        assertEquals(categoria.getId(), dto.getIdCategoria());
-        assertEquals(publicador.getUserName(), dto.getPublicador());
-        assertEquals(fechaPublicacion, dto.getFechaPublicacion());
-        assertEquals(120L, dto.getTiempoRestante());
-        assertEquals(25.5, dto.getPrecioSalida());
-        assertEquals(40.75, dto.getValorActual());
-        assertEquals("envio", dto.getInformacionEnvio());
-        assertEquals(tienePujas, dto.getTienePujas());
-    }
-
-    @Property
-    void convierteListaDeResumenesConservandoElOrden(
-            @ForAll("identificadores") long primerId,
-            @ForAll("identificadores") long segundoId) {
-        Categoria categoria = new Categoria("categoria");
-        categoria.setId(7L);
-        LocalDateTime fechaFin = LocalDateTime.now().withNano(0).plusMinutes(120).plusSeconds(30);
-        Producto primero = producto(primerId, "primero", categoria, fechaFin);
-        Producto segundo = producto(segundoId, "segundo", categoria, fechaFin);
-
-        List<ResumenProductoDto> dtos =
-                ProductoConversor.toResumenProductoDtos(List.of(primero, segundo));
-
-        assertEquals(2, dtos.size());
-        assertEquals(primerId, dtos.get(0).getId());
-        assertEquals("primero", dtos.get(0).getNombre());
-        assertEquals(7L, dtos.get(0).getCategoriaId());
-        assertEquals(120, dtos.get(0).getMinutosRestantes());
-        assertEquals(15.0, dtos.get(0).getPrecioActual());
-        assertEquals(segundoId, dtos.get(1).getId());
-        assertEquals("segundo", dtos.get(1).getNombre());
+    @Test
+    void toDetallesMapsId() {
+        assertEquals(1L, ProductoConversor.toDetallesProductoDto(producto(true)).getId());
     }
 
     @Test
-    void convierteListaVaciaEnListaVacia() {
+    void toDetallesMapsNombre() {
+        assertEquals("Producto", ProductoConversor.toDetallesProductoDto(producto(true)).getNombre());
+    }
+
+    @Test
+    void toDetallesMapsDescripcion() {
+        assertEquals("Descripción", ProductoConversor.toDetallesProductoDto(producto(true)).getDescripcion());
+    }
+
+    @Test
+    void toDetallesMapsCategoriaId() {
+        assertEquals(2L, ProductoConversor.toDetallesProductoDto(producto(true)).getIdCategoria());
+    }
+
+    @Test
+    void toDetallesMapsPublicador() {
+        assertEquals("vendedor", ProductoConversor.toDetallesProductoDto(producto(true)).getPublicador());
+    }
+
+    @Test
+    void toDetallesMapsFechaPublicacion() {
+        assertEquals(FECHA_PUBLICACION,
+                ProductoConversor.toDetallesProductoDto(producto(true)).getFechaPublicacion());
+    }
+
+    @Test
+    void toDetallesMapsTiempoRestante() {
+        Long tiempo = ProductoConversor.toDetallesProductoDto(producto(true)).getTiempoRestante();
+        assertTrue(tiempo >= 119 && tiempo <= 120);
+    }
+
+    @Test
+    void toDetallesMapsPrecioSalida() {
+        assertEquals(10.5, ProductoConversor.toDetallesProductoDto(producto(true)).getPrecioSalida());
+    }
+
+    @Test
+    void toDetallesMapsValorActual() {
+        assertEquals(12.5, ProductoConversor.toDetallesProductoDto(producto(true)).getValorActual());
+    }
+
+    @Test
+    void toDetallesMapsInformacionEnvio() {
+        assertEquals("Envío", ProductoConversor.toDetallesProductoDto(producto(true)).getInformacionEnvio());
+    }
+
+    @Test
+    void toDetallesMapsTienePujas() {
+        assertEquals(true, ProductoConversor.toDetallesProductoDto(producto(true)).getTienePujas());
+    }
+
+    @Test
+    void toDetallesMapsFalseWhenNoBids() {
+        assertEquals(false, ProductoConversor.toDetallesProductoDto(producto(false)).getTienePujas());
+    }
+
+    @Test
+    void toResumenMapsFirstProductId() {
+        assertEquals(1L, resumenes().get(0).getId());
+    }
+
+    @Test
+    void toResumenMapsSecondProductId() {
+        assertEquals(2L, resumenes().get(1).getId());
+    }
+
+    @Test
+    void toResumenMapsNombre() {
+        assertEquals("Producto", resumenes().get(0).getNombre());
+    }
+
+    @Test
+    void toResumenMapsCategoriaId() {
+        assertEquals(2L, resumenes().get(0).getCategoriaId());
+    }
+
+    @Test
+    void toResumenMapsMinutosRestantes() {
+        int minutos = resumenes().get(0).getMinutosRestantes();
+        assertTrue(minutos >= 119 && minutos <= 120);
+    }
+
+    @Test
+    void toResumenMapsPrecioActual() {
+        assertEquals(12.5, resumenes().get(0).getPrecioActual());
+    }
+
+    @Test
+    void toResumenPreservesOrder() {
+        assertEquals(List.of(1L, 2L), resumenes().stream().map(ResumenProductoDto::getId).toList());
+    }
+
+    @Test
+    void toResumenMapsEmptyList() {
         assertEquals(List.of(), ProductoConversor.toResumenProductoDtos(List.of()));
     }
 
-    private Producto producto(Long id, String nombre, Categoria categoria, LocalDateTime fechaFin) {
-        Producto producto = new Producto();
-        producto.setId(id);
-        producto.setNombre(nombre);
-        producto.setCategoria(categoria);
-        producto.setFechaFinPuja(fechaFin);
-        producto.setValorActual(15.0);
+    private static final LocalDateTime FECHA_PUBLICACION = LocalDateTime.of(2026, 1, 1, 10, 0);
+
+    private Producto producto(boolean tienePuja) {
+        Categoria categoria = new Categoria("Categoría");
+        categoria.setId(2L);
+        User publicador = new User("vendedor", "secret", "Nombre", "Apellido", "v@example.com");
+        Producto producto = new Producto(1L, "Producto", "Descripción", FECHA_PUBLICACION,
+                LocalDateTime.now().plusMinutes(120).withNano(0), 10.5, 12.5,
+                "Envío", categoria, publicador);
+        if (tienePuja) {
+            producto.setPujaGanadora(new Puja());
+        }
         return producto;
     }
 
-    @Provide
-    Arbitrary<Long> identificadores() {
-        return Arbitraries.longs().between(1L, 1_000_000L);
+    private List<ResumenProductoDto> resumenes() {
+        Categoria categoria = new Categoria("Categoría");
+        categoria.setId(2L);
+        LocalDateTime fin = LocalDateTime.now().plusMinutes(120).withNano(0);
+        Producto primero = producto(1L, "Producto", categoria, fin);
+        Producto segundo = producto(2L, "Otro", categoria, fin);
+        return ProductoConversor.toResumenProductoDtos(List.of(primero, segundo));
     }
 
-    @Provide
-    Arbitrary<String> nombres() {
-        return Arbitraries.strings().alpha().ofMinLength(1).ofMaxLength(60);
+    private Producto producto(Long id, String nombre, Categoria categoria, LocalDateTime fin) {
+        return new Producto(id, nombre, "Descripción", FECHA_PUBLICACION, fin,
+                10.5, 12.5, "Envío",
+                categoria, new User("vendedor", "secret", "Nombre", "Apellido", "v@example.com"));
     }
 }

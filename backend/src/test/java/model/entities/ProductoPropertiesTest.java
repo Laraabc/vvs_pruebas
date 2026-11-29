@@ -39,6 +39,14 @@ class ProductoPropertiesTest {
         assertEquals(tienePujaGanadora, producto.tienePujas());
     }
 
+    @Test
+    void tienePujasEsFalseSinPujaGanadora() {
+        Producto producto = new Producto();
+        producto.setPujaGanadora(null);
+
+        assertEquals(false, producto.tienePujas());
+    }
+
     @Property
     void tiempoRestanteDevuelveMinutosCompletosParaFechasFuturas(
             @ForAll("duracionesEnMinutos") int duracionMinutos,

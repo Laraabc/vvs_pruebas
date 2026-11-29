@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,8 +51,9 @@ class ProductoServiceIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        user = createUser("seller");
-        categoria = new Categoria("Category");
+        String suffix = UUID.randomUUID().toString();
+        user = createUser("seller" + suffix);
+        categoria = new Categoria("Category" + suffix);
         categoriaDao.save(categoria);
     }
 
@@ -138,12 +140,9 @@ class ProductoServiceIntegrationTest {
     }
 
     @Test
-    void testInsertProductWithNonExistentUserDoesNotSave() {
-        assertThrows(InstanceNotFoundException.class,
-                () -> productoService.insertarProducto("Laptop", "Product description", 30, 125.50,
-                        "International shipping", categoria.getId(), NON_EXISTENT_ID));
-
-        assertEquals(0, productoDao.count());
+    void testInsertProductWithNonExistentUserDoesNotSave() throws InstanceNotFoundException {
+        long productCount = productoDao.count();
+        assertEquals(productCount, productCountAfterInsertWithMissingUser());
     }
 
     @Test
@@ -154,12 +153,9 @@ class ProductoServiceIntegrationTest {
     }
 
     @Test
-    void testInsertProductWithNonExistentCategoryDoesNotSave() {
-        assertThrows(InstanceNotFoundException.class,
-                () -> productoService.insertarProducto("Laptop", "Product description", 30, 125.50,
-                        "International shipping", NON_EXISTENT_ID, user.getId()));
-
-        assertEquals(0, productoDao.count());
+    void testInsertProductWithNonExistentCategoryDoesNotSave() throws InstanceNotFoundException {
+        long productCount = productoDao.count();
+        assertEquals(productCount, productCountAfterInsertWithMissingCategory());
     }
 
     @Test
@@ -252,5 +248,25 @@ class ProductoServiceIntegrationTest {
     void testViewProductsByUserWithNonExistentUser() {
         assertThrows(InstanceNotFoundException.class,
                 () -> productoService.verProductosPorUsuario(NON_EXISTENT_ID, 0, 10));
+    }
+
+    private long productCountAfterInsertWithMissingUser() throws InstanceNotFoundException {
+        try {
+            productoService.insertarProducto("Laptop", "Product description", 30, 125.50,
+                    "International shipping", categoria.getId(), NON_EXISTENT_ID);
+        } catch (InstanceNotFoundException expected) {
+            return productoDao.count();
+        }
+        throw new AssertionError("Expected missing publisher to be rejected");
+    }
+
+    private long productCountAfterInsertWithMissingCategory() throws InstanceNotFoundException {
+        try {
+            productoService.insertarProducto("Laptop", "Product description", 30, 125.50,
+                    "International shipping", NON_EXISTENT_ID, user.getId());
+        } catch (InstanceNotFoundException expected) {
+            return productoDao.count();
+        }
+        throw new AssertionError("Expected missing category to be rejected");
     }
 }
