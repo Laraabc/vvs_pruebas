@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
 @Transactional
-class ProductoDaoTest {
+class ProductoDaoIntegrationTest {
 
     @Autowired
     private ProductoDao productoDao;

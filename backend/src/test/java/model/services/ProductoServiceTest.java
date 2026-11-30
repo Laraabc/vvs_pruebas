@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ProductoServicePropertiesTest {
+class ProductoServiceTest {
 
     private static final Long PRODUCT_ID = 42L;
     private static final Long USER_ID = 20L;

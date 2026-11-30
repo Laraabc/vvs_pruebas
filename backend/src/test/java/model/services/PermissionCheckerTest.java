@@ -26,7 +26,7 @@ import net.jqwik.api.Property;
 import net.jqwik.api.constraints.LongRange;
 
 @ExtendWith(MockitoExtension.class)
-class PermissionCheckerImplTest {
+class PermissionCheckerTest {
 
     @Mock
     private UserDao userDao;

@@ -1,10 +1,12 @@
-package es.udc.paproject.backend;
+package application;
 
 import static org.mockito.Mockito.mockStatic;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.boot.SpringApplication;
+
+import es.udc.paproject.backend.Application;
 
 class ApplicationTest {
 
