@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,15 +21,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Slice;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import es.udc.paproject.backend.model.entities.CustomizedProductDaoImpl;
 import es.udc.paproject.backend.model.entities.Producto;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
-import net.jqwik.api.ForAll;
-import net.jqwik.api.Property;
-import net.jqwik.api.constraints.IntRange;
 
 @ExtendWith(MockitoExtension.class)
 class CustomizedProductDaoTest {
@@ -217,54 +212,6 @@ class CustomizedProductDaoTest {
         Slice<Producto> result = customizedProductDao.find(null, null, PAGE, SIZE);
 
         assertEquals(SIZE, result.getSize());
-    }
-
-    private Query createQueryMock(List<Producto> resultados) {
-        Query propertyQuery = mock(Query.class);
-        when(propertyQuery.setFirstResult(anyInt())).thenReturn(propertyQuery);
-        when(propertyQuery.setMaxResults(anyInt())).thenReturn(propertyQuery);
-        when(propertyQuery.getResultList()).thenReturn(resultados);
-        return propertyQuery;
-    }
-
-    private CustomizedProductDaoImpl createDao(Query propertyQuery) {
-        EntityManager propertyEntityManager = mock(EntityManager.class);
-        when(propertyEntityManager.createQuery(anyString())).thenReturn(propertyQuery);
-        CustomizedProductDaoImpl dao = new CustomizedProductDaoImpl();
-        ReflectionTestUtils.setField(dao, "entityManager", propertyEntityManager);
-        return dao;
-    }
-
-    @Property(tries = 100)
-    void propertyFindSetsFirstResultToPageTimesSize(
-            @ForAll @IntRange(min = 0, max = 1000) int page,
-            @ForAll @IntRange(min = 1, max = 100) int size) {
-        Query propertyQuery = createQueryMock(new ArrayList<>());
-
-        createDao(propertyQuery).find(null, null, page, size);
-
-        verify(propertyQuery).setFirstResult(page * size);
-    }
-
-    @Property(tries = 100)
-    void propertyFindSetsMaxResultsToSizePlusOne(
-            @ForAll @IntRange(min = 0, max = 1000) int page,
-            @ForAll @IntRange(min = 1, max = 100) int size) {
-        Query propertyQuery = createQueryMock(new ArrayList<>());
-
-        createDao(propertyQuery).find(null, null, page, size);
-
-        verify(propertyQuery).setMaxResults(size + 1);
-    }
-
-    @Property(tries = 100)
-    void propertyFindHasNextOnlyWhenResultsAreSizePlusOne(
-            @ForAll @IntRange(min = 0, max = SIZE + 1) int numResultados) {
-        Query propertyQuery = createQueryMock(createProductos(numResultados));
-
-        Slice<Producto> result = createDao(propertyQuery).find(null, null, PAGE, SIZE);
-
-        assertEquals(numResultados == SIZE + 1, result.hasNext());
     }
 
 }

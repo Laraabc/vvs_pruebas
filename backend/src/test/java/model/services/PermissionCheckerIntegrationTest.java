@@ -20,7 +20,7 @@ import es.udc.paproject.backend.model.services.PermissionChecker;
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
 @Transactional
-class PermissionCheckerImpIntegrationTest {
+class PermissionCheckerIntegrationTest {
 
     private static final Long NON_EXISTENT_ID = Long.valueOf(-1);
 

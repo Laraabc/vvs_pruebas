@@ -33,7 +33,7 @@ import es.udc.paproject.backend.model.services.CatalogService;
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
 @Transactional
-class CatalogServiceImpIntegrationTest {
+class CatalogServiceIntegrationTest {
 
     private static final Long NON_EXISTENT_ID = Long.valueOf(-1);
 

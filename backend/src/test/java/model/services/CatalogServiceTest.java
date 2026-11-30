@@ -40,7 +40,7 @@ import es.udc.paproject.backend.model.services.Block;
 import es.udc.paproject.backend.model.services.CatalogServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
-class CatalogServiceImplTest {
+class CatalogServiceTest {
 
     @Mock
     private CategoriaDao categoriaDao;

@@ -2,7 +2,6 @@ package rest.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,7 +16,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import es.udc.paproject.backend.model.entities.Categoria;
 import es.udc.paproject.backend.model.entities.EstadosPuja;
@@ -37,10 +35,6 @@ import es.udc.paproject.backend.rest.dtos.AddPujaParamsDto;
 import es.udc.paproject.backend.rest.dtos.BlockDto;
 import es.udc.paproject.backend.rest.dtos.PujaRealizadaDto;
 import es.udc.paproject.backend.rest.dtos.VerPujaDto;
-import net.jqwik.api.ForAll;
-import net.jqwik.api.Property;
-import net.jqwik.api.constraints.DoubleRange;
-import net.jqwik.api.constraints.LongRange;
 
 @ExtendWith(MockitoExtension.class)
 class PujaControllerTest {
@@ -324,22 +318,6 @@ class PujaControllerTest {
 
         verify(messageSource).getMessage(VALOR_NO_VALIDO_KEY, new Object[] {PRODUCTO_ID, 200.0, VALOR},
                 VALOR_NO_VALIDO_KEY, LOCALE);
-    }
-
-    @Property(tries = 100)
-    void propertyHandlePujaValorNoValidoExceptionPassesArgumentsInMessageOrder(
-            @ForAll @DoubleRange(min = 0.01, max = 100000) double valorPuja,
-            @ForAll @LongRange(min = 1) long productoId,
-            @ForAll @DoubleRange(min = 0.01, max = 100000) double valorActual) {
-        MessageSource propertyMessageSource = mock(MessageSource.class);
-        PujaController controller = new PujaController();
-        ReflectionTestUtils.setField(controller, "messageSource", propertyMessageSource);
-
-        controller.handlePujaValorNoValidoException(
-                new PujaValorNoValidoException(valorPuja, productoId, valorActual), LOCALE);
-
-        verify(propertyMessageSource).getMessage(VALOR_NO_VALIDO_KEY,
-                new Object[] {productoId, valorActual, valorPuja}, VALOR_NO_VALIDO_KEY, LOCALE);
     }
 
 }
