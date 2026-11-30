@@ -3,8 +3,10 @@ package model.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +39,23 @@ public class BlockTest {
         Block<String> block = new Block<>(Collections.emptyList(), false);
 
         assertFalse(block.getExistMoreItems());
+    }
+
+    @Test
+    public void testConstructorCopiesItems() {
+        List<String> items = new ArrayList<>(Collections.singletonList("a"));
+        Block<String> block = new Block<>(items, false);
+
+        items.add("b");
+
+        assertEquals(Collections.singletonList("a"), block.getItems());
+    }
+
+    @Test
+    public void testGetItemsDoesNotExposeMutableItems() {
+        Block<String> block = new Block<>(new ArrayList<>(Collections.singletonList("a")), false);
+
+        assertThrows(UnsupportedOperationException.class, () -> block.getItems().add("b"));
     }
 
     //equals
