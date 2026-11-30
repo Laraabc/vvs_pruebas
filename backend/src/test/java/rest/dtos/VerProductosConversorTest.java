@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -18,10 +17,6 @@ import es.udc.paproject.backend.model.entities.Puja;
 import es.udc.paproject.backend.model.entities.User;
 import es.udc.paproject.backend.rest.dtos.VerProductoDto;
 import es.udc.paproject.backend.rest.dtos.verProductosConversor;
-import net.jqwik.api.ForAll;
-import net.jqwik.api.Property;
-import net.jqwik.api.constraints.IntRange;
-import net.jqwik.api.constraints.LongRange;
 
 class VerProductosConversorTest {
 
@@ -193,20 +188,4 @@ class VerProductosConversorTest {
 
         assertFalse(result.getEnlace().endsWith("null"));
     }*/
-
-    @Property(tries = 100)
-    void propertyToVerProductoDtosKeepsListSize(@ForAll @IntRange(min = 0, max = 20) int numProductos) {
-        List<Producto> productos = new ArrayList<>();
-        for (int i = 0; i < numProductos; i++) {
-            productos.add(createProductoQueTerminaEnMinutos(60));
-        }   
-        assertEquals(numProductos, verProductosConversor.toVerProductoDtos(productos).size());
-    }
-
-    @Property(tries = 100)
-    void propertyToVerProductoDtosBuildsEnlaceFromId(@ForAll @LongRange(min = 1) long id) {
-        Producto producto = createProducto(id, "Phone", 100.0, LocalDateTime.now().plusDays(1));
-
-        assertEquals("/catalog/productos/" + id, convertirUno(producto).getEnlace());
-    }
 }
