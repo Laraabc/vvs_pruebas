@@ -62,4 +62,13 @@ public class CategoriaConversorTest {
 
         assertEquals(2, dtos.size());
     }
+    //mutantes de pitest
+    @Test
+public void testToCategoriaDtosMapeaElementoCorrectamente() {
+    Categoria cat = new Categoria("Deportes");
+    cat.setId(5L);
+    List<CategoriaDto> dtos = CategoriaConversor.toCategoriaDtos(Collections.singletonList(cat));
+
+    assertEquals(5L, dtos.get(0).getId());
+}
 }
