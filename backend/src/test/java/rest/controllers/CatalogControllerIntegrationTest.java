@@ -78,7 +78,7 @@ class CatalogControllerIntegrationTest {
     void testFindAllCategoriasDevuelveCategoriasGuardadas() {
         List<CategoriaDto> categorias = catalogController.findAllCategorias();
 
-        assertTrue(categorias.size() >= 2);
+        assertEquals(2, categorias.size());
     }
 
     @Test

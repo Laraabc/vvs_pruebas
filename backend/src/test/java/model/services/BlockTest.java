@@ -79,14 +79,14 @@ public class BlockTest {
     public void testEqualsContraNull() {
         Block<String> block = new Block<>(Arrays.asList("a", "b"), true);
 
-        assertNotEquals(null, block);
+        assertFalse(block.equals(null));
     }
 
     @Test
     public void testEqualsContraOtraClase() {
         Block<String> block = new Block<>(Arrays.asList("a", "b"), true);
 
-        assertNotEquals("otroObjeto", block);
+        assertFalse(block.equals("otroObjeto"));
     }
 
     @Test

@@ -110,6 +110,6 @@ public class PujaDaoTest {
 
         Page<Puja> page = pujaDao.findByUserOrderByFechaDesc(comprador1, PageRequest.of(0, 10));
 
-        assertFalse(page.hasNext());
+        assertEquals(1, page.getTotalElements());
     }
 }

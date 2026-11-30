@@ -114,4 +114,77 @@ public class PujaTest {
         assertEquals(EstadosPuja.PERDEDORA, puja.obtenerEstadoActual());
     }
     */
+
+   //tests adicionales de getters y setters (2 por campo)
+
+    @Test
+    public void testSetYGetIdConNull() {
+        Puja puja = new Puja();
+        puja.setId(10L);
+        puja.setId(null);
+        assertNull(puja.getId());
+    }
+
+    @Test
+    public void testSetYGetValorConValor() {
+        Puja puja = new Puja();
+        puja.setValor(35.5);
+        assertEquals(35.5, puja.getValor());
+    }
+
+    @Test
+    public void testSetYGetValorConNull() {
+        Puja puja = new Puja();
+        puja.setValor(35.5);
+        puja.setValor(null);
+        assertNull(puja.getValor());
+    }
+
+    @Test
+    public void testSetYGetFechaConValor() {
+        Puja puja = new Puja();
+        LocalDateTime fecha = LocalDateTime.of(2026, 11, 30, 19, 0);
+        puja.setFecha(fecha);
+        assertEquals(fecha, puja.getFecha());
+    }
+
+    @Test
+    public void testSetYGetFechaConNull() {
+        Puja puja = new Puja();
+        puja.setFecha(LocalDateTime.now());
+        puja.setFecha(null);
+        assertNull(puja.getFecha());
+    }
+
+    @Test
+    public void testSetYGetUserConValor() {
+        Puja puja = new Puja();
+        User comprador = new User("comp", "pass", "Nom", "Ape", "c@udc.es");
+        puja.setUser(comprador);
+        assertEquals(comprador, puja.getUser());
+    }
+
+    @Test
+    public void testSetYGetUserConNull() {
+        Puja puja = new Puja();
+        puja.setUser(new User("comp", "pass", "Nom", "Ape", "c@udc.es"));
+        puja.setUser(null);
+        assertNull(puja.getUser());
+    }
+
+    @Test
+    public void testSetYGetProductoConValor() {
+        Puja puja = new Puja();
+        Producto producto = crearProductoConFin(LocalDateTime.now().plusHours(3));
+        puja.setProducto(producto);
+        assertEquals(producto, puja.getProducto());
+    }
+
+    @Test
+    public void testSetYGetProductoConNull() {
+        Puja puja = new Puja();
+        puja.setProducto(crearProductoConFin(LocalDateTime.now().plusHours(3)));
+        puja.setProducto(null);
+        assertNull(puja.getProducto());
+    }
 }

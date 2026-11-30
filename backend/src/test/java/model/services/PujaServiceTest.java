@@ -258,4 +258,64 @@ class PujaServiceTest {
         assertThrows(InstanceNotFoundException.class,
                 () -> pujaService.getPujasByUser(-1L, 0, 10));
     }
+    @Test
+    void testInsertarSegundaPujaSuperaGanadoraActualizaPujaGanadora() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        Puja nuevaPuja = pujaService.insertarPuja(20.0, 10L, 3L);
+
+        assertEquals(nuevaPuja, producto.getPujaGanadora());
+    }
+
+    @Test
+    void testInsertarSegundaPujaFronteraExacta50CentimosSobreGanadora() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(15.5, 10L, 3L);
+
+        assertEquals(15.5, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaFronteraExacta50CentimosBajoGanadora() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 20.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(19.5, 10L, 3L);
+
+        assertEquals(20.0, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaA10CentimosBajoGanadoraNoSubeValorActual() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 20.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        producto.setValorActual(15.0);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(19.9, 10L, 3L);
+
+        assertEquals(15.0, producto.getValorActual());
+    }
 }
