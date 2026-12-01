@@ -183,7 +183,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testFindProductosPorPalabraClave() throws Exception {
+    void testRendimientoBusquedaProductosPorPalabraClaveBajoUmbralConsulta() throws Exception {
         when(productoDao.find(null, "rendimiento", 0, PAGE_SIZE)).thenReturn(primeraPagina());
 
         double media = medir("CatalogService:findProductos(keywords)", ITERACIONES,
@@ -193,7 +193,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testFindProductosPorCategoria() throws Exception {
+    void testRendimientoBusquedaProductosPorCategoriaBajoUmbralConsulta() throws Exception {
         when(productoDao.find(CATEGORIA_ID, null, 0, PAGE_SIZE)).thenReturn(primeraPagina());
 
         double media = medir("CatalogService:findProductos(categoria)", ITERACIONES,
@@ -203,7 +203,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testFindAllCategorias() throws Exception {
+    void testRendimientoListadoCategoriasBajoUmbralConsulta() throws Exception {
         when(categoriaDao.findAll(Sort.by(Sort.Direction.ASC, "name"))).thenReturn(List.of(categoria));
 
         double media = medir("CatalogService:findAllCategorias", ITERACIONES,
@@ -213,7 +213,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testVerDetallesProducto() throws Exception {
+    void testRendimientoDetalleProductoBajoUmbralConsulta() throws Exception {
         when(productoDao.findById(producto.getId())).thenReturn(Optional.of(producto));
 
         double media = medir("CatalogService:verDetallesProducto", ITERACIONES,
@@ -223,7 +223,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testInsertarProducto() throws Exception {
+    void testRendimientoInsertarProductoBajoUmbralEscritura() throws Exception {
         when(permissionChecker.checkUser(VENDEDOR_ID)).thenReturn(vendedor);
         when(categoriaDao.findById(CATEGORIA_ID)).thenReturn(Optional.of(categoria));
 
@@ -234,7 +234,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testVerProductosPorUsuario() throws Exception {
+    void testRendimientoProductosPorUsuarioBajoUmbralConsulta() throws Exception {
         when(userDao.findById(VENDEDOR_ID)).thenReturn(Optional.of(vendedor));
         when(productoDao.findByPublicadorOrderByFechaFinPujaDesc(vendedor, PageRequest.of(0, PAGE_SIZE)))
                 .thenReturn(primeraPagina());
@@ -246,7 +246,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testInsertarPuja() throws Exception {
+    void testRendimientoInsertarPujaBajoUmbralEscritura() throws Exception {
         when(permissionChecker.checkUser(COMPRADOR_ID)).thenReturn(comprador);
         when(productoDao.findById(producto.getId())).thenReturn(Optional.of(producto));
         pujasRealizadas = 0;
@@ -259,7 +259,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testGetPujasByUser() throws Exception {
+    void testRendimientoPujasPorUsuarioBajoUmbralConsulta() throws Exception {
         List<Puja> pujas = new ArrayList<>();
         for (int i = 0; i < NUM_PRODUCTOS / 2; i++) {
             pujas.add(new Puja((long) i, comprador, producto, PRECIO_SALIDA + i, LocalDateTime.now()));
@@ -276,7 +276,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testLogin() throws Exception {
+    void testRendimientoLoginBajoUmbralUsuario() throws Exception {
         when(userDao.findByUserName("perfComprador")).thenReturn(Optional.of(comprador));
         when(passwordEncoder.matches("password", comprador.getPassword())).thenReturn(true);
 
@@ -287,7 +287,7 @@ class ServicesPerformanceTest {
     }
 
     @Test
-    void testSignUp() throws Exception {
+    void testRendimientoRegistroUsuarioBajoUmbralUsuario() throws Exception {
         when(userDao.existsByUserName(anyString())).thenReturn(false);
         when(passwordEncoder.encode("password")).thenReturn("encoded-password");
 

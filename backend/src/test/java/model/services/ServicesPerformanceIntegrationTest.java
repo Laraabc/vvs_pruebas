@@ -134,7 +134,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testFindProductosPorPalabraClave() throws Exception {
+    void testRendimientoBusquedaProductosPorPalabraClaveBajoUmbralConsultaEnIntegracion() throws Exception {
         double media = medir("CatalogService:findProductos(keywords)", ITERACIONES,
                 i -> catalogService.findProductos(null, "rendimiento", 0, PAGE_SIZE));
 
@@ -142,7 +142,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testFindProductosPorCategoria() throws Exception {
+    void testRendimientoBusquedaProductosPorCategoriaBajoUmbralConsultaEnIntegracion() throws Exception {
         double media = medir("CatalogService:findProductos(categoria)", ITERACIONES,
                 i -> catalogService.findProductos(categoria.getId(), null, 0, PAGE_SIZE));
 
@@ -150,7 +150,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testFindAllCategorias() throws Exception {
+    void testRendimientoListadoCategoriasBajoUmbralConsultaEnIntegracion() throws Exception {
         double media = medir("CatalogService:findAllCategorias", ITERACIONES,
                 i -> catalogService.findAllCategorias());
 
@@ -158,7 +158,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testVerDetallesProducto() throws Exception {
+    void testRendimientoDetalleProductoBajoUmbralConsultaEnIntegracion() throws Exception {
         double media = medir("CatalogService:verDetallesProducto", ITERACIONES,
                 i -> catalogService.verDetallesProducto(producto.getId()));
 
@@ -166,7 +166,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testInsertarProducto() throws Exception {
+    void testRendimientoInsertarProductoBajoUmbralEscrituraEnIntegracion() throws Exception {
         double media = medir("ProductoService:insertarProducto", ITERACIONES,
                 i -> insertarProducto("Nuevo producto " + i));
 
@@ -174,7 +174,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testVerProductosPorUsuario() throws Exception {
+    void testRendimientoProductosPorUsuarioBajoUmbralConsultaEnIntegracion() throws Exception {
         double media = medir("ProductoService:verProductosPorUsuario", ITERACIONES,
                 i -> productoService.verProductosPorUsuario(vendedor.getId(), 0, PAGE_SIZE));
 
@@ -182,7 +182,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testInsertarPuja() throws Exception {
+    void testRendimientoInsertarPujaBajoUmbralEscrituraEnIntegracion() throws Exception {
         pujasRealizadas = 0;
         double media = medir("PujaService:insertarPuja", ITERACIONES,
                 i -> pujaService.insertarPuja(PRECIO_SALIDA + pujasRealizadas++,
@@ -192,7 +192,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testGetPujasByUser() throws Exception {
+    void testRendimientoPujasPorUsuarioBajoUmbralConsultaEnIntegracion() throws Exception {
         for (int i = 0; i < NUM_PRODUCTOS / 2; i++) {
             pujaService.insertarPuja(PRECIO_SALIDA + i, producto.getId(), comprador.getId());
         }
@@ -204,7 +204,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testLogin() throws Exception {
+    void testRendimientoLoginConBcryptBajoUmbralBcryptEnIntegracion() throws Exception {
         double media = medir("UserService:login", ITERACIONES_BCRYPT,
                 i -> userService.login("perfComprador", "password"));
 
@@ -212,7 +212,7 @@ class ServicesPerformanceIntegrationTest {
     }
 
     @Test
-    void testSignUp() throws Exception {
+    void testRendimientoRegistroUsuarioConBcryptBajoUmbralBcryptEnIntegracion() throws Exception {
         double media = medir("UserService:signUp", ITERACIONES_BCRYPT,
                 i -> registrarUsuario("perfNuevo" + i));
 
