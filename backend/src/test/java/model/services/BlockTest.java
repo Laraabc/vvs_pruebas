@@ -26,6 +26,13 @@ public class BlockTest {
         assertEquals(items, block.getItems());
     }
 
+    @Test
+    public void testGetItemsDevuelveListaVacia() {
+        Block<String> block = new Block<>(Collections.emptyList(), false);
+
+        assertTrue(block.getItems().isEmpty());
+    }
+
     //pruebo getExistMoreItems
     @Test
     public void testGetExistMoreItemsTrue() {

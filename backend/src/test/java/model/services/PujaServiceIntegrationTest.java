@@ -216,6 +216,18 @@ public class PujaServiceIntegrationTest {
     }
 
     @Test
+    public void testPujaGettersYSettersConNullEnIntegracion() {
+        Puja puja = new Puja();
+        puja.setId(50L);
+        puja.setValor(null);
+        puja.setFecha(null);
+        puja.setUser(null);
+        puja.setProducto(null);
+
+        assertEquals(50L, puja.getId());
+    }
+
+    @Test
     public void testBlockEqualsEnIntegracion() throws InstanceNotFoundException,
             PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
         User vendedor = crearUsuario("vendedorBlockEq");
