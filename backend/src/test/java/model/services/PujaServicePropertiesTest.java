@@ -25,7 +25,7 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.DoubleRange;
 
-public class PujaServicePropertyTest {
+public class PujaServicePropertiesTest {
 
     private PujaServiceImpl crearServicioConMockProducto(double precioSalida, Double valorActual) throws Exception {
         PujaServiceImpl service = new PujaServiceImpl();
