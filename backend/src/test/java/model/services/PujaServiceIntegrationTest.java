@@ -3,6 +3,7 @@ package model.services;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,9 @@ import es.udc.paproject.backend.model.exceptions.PujaUsuarioPublicadorException;
 import es.udc.paproject.backend.model.exceptions.PujaValorNoValidoException;
 import es.udc.paproject.backend.model.services.Block;
 import es.udc.paproject.backend.model.services.PujaService;
+import es.udc.paproject.backend.rest.dtos.PujaConversor;
+import es.udc.paproject.backend.rest.dtos.VerPujaDto;
+import es.udc.paproject.backend.model.entities.EstadosPuja;
 
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
@@ -184,5 +188,101 @@ public class PujaServiceIntegrationTest {
         Block<Puja> block = pujaService.getPujasByUser(comprador.getId(), 0, 10);
 
         assertEquals(1, block.getItems().size());
+    }
+    @Test
+    public void testGetPujasByUserSinPujasDevuelveBloqueVacio() throws InstanceNotFoundException {
+        User comprador = crearUsuario("compradorSinPujas");
+
+        Block<Puja> block = pujaService.getPujasByUser(comprador.getId(), 0, 10);
+
+        assertTrue(block.getItems().isEmpty());
+    }
+
+    @Test
+    public void testPujaGettersYSettersEnIntegracion() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorGS");
+        User comprador = crearUsuario("compradorGS");
+        Categoria categoria = crearCategoria("CatGS");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+        Puja puja = pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        puja.setValor(18.0);
+        puja.setFecha(LocalDateTime.now());
+        puja.setUser(comprador);
+        puja.setProducto(producto);
+
+        assertEquals(18.0, puja.getValor());
+    }
+
+    @Test
+    public void testBlockEqualsEnIntegracion() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorBlockEq");
+        User comprador = crearUsuario("compradorBlockEq");
+        Categoria categoria = crearCategoria("CatBlockEq");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+        pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        Block<Puja> b1 = pujaService.getPujasByUser(comprador.getId(), 0, 10);
+        Block<Puja> b2 = new Block<>(List.copyOf(b1.getItems()), false);
+
+        assertEquals(b1, b2);
+    }
+
+    @Test
+    public void testBlockHashCodeEnIntegracion() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorBlockHash");
+        User comprador = crearUsuario("compradorBlockHash");
+        Categoria categoria = crearCategoria("CatBlockHash");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+        pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        Block<Puja> b1 = pujaService.getPujasByUser(comprador.getId(), 0, 10);
+        Block<Puja> b2 = new Block<>(List.copyOf(b1.getItems()), false);
+
+        assertEquals(b1.hashCode(), b2.hashCode());
+    }
+
+    @Test
+    public void testPujaConversorEnIntegracion() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorConv");
+        User comprador = crearUsuario("compradorConv");
+        Categoria categoria = crearCategoria("CatConv");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+        Puja puja = pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        VerPujaDto dto = PujaConversor.toVerPujaDto(puja);
+
+        assertEquals(15.0, dto.getMaxPujado());
+    }
+    @Test
+    public void testPujaObtenerEstadoActualGanando() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorEstado1");
+        User comprador = crearUsuario("compradorEstado1");
+        Categoria categoria = crearCategoria("CatEstado1");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+
+        Puja puja = pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        assertEquals(EstadosPuja.GANANDO, puja.obtenerEstadoActual());
+    }
+
+    @Test
+    public void testPujaObtenerEstadoActualPerdedora() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorEstado2");
+        User comprador1 = crearUsuario("compradorEstado2");
+        User comprador2 = crearUsuario("compradorEstado3");
+        Categoria categoria = crearCategoria("CatEstado2");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+
+        Puja primera = pujaService.insertarPuja(15.0, producto.getId(), comprador1.getId());
+        pujaService.insertarPuja(20.0, producto.getId(), comprador2.getId());
+
+        assertEquals(EstadosPuja.PERDEDORA, primera.obtenerEstadoActual());
     }
 }

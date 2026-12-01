@@ -28,6 +28,7 @@ import es.udc.paproject.backend.rest.dtos.BlockDto;
 import es.udc.paproject.backend.rest.dtos.CategoriaDto;
 import es.udc.paproject.backend.rest.dtos.DetallesProductoDto;
 import es.udc.paproject.backend.rest.dtos.ResumenProductoDto;
+import es.udc.paproject.backend.rest.dtos.CategoriaConversor;
 
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
@@ -126,5 +127,21 @@ class CatalogControllerIntegrationTest {
     void testVerDetallesProductoInexistenteLanzaExcepcion() {
         assertThrows(InstanceNotFoundException.class,
                 () -> catalogController.verDetallesProducto(NON_EXISTENT_ID));
+    }
+
+    @Test
+    void testFindAllCategoriasTrasAnadirOtraActualizaTotal() {
+        categoriaDao.save(new Categoria("Teclados"));
+
+        List<CategoriaDto> categorias = catalogController.findAllCategorias();
+
+        assertEquals(3, categorias.size());
+    }
+
+    @Test
+    void testCategoriaConversorEnIntegracion() {
+        CategoriaDto dto = CategoriaConversor.toCategoriaDto(catPortatiles);
+
+        assertEquals("Portátiles", dto.getNombre());
     }
 }

@@ -28,7 +28,7 @@ import es.udc.paproject.backend.model.entities.UserDao;
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
 @Transactional
-public class PujaDaoTest {
+public class PujaDaoIntegrationTest {
 
     @Autowired
     private PujaDao pujaDao;
