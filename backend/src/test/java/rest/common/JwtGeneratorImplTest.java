@@ -1,6 +1,9 @@
 package rest.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,4 +62,34 @@ class JwtGeneratorImplTest {
         assertEquals("ADMIN", jwtGenerator.getInfo(token).getRole());
     }
 
+    @Test
+    void testGenerateExpirationIsNotEarlierThanConfiguredMinutes() {
+
+        long beforeSeconds = System.currentTimeMillis() / 1000;
+        long expirationSeconds = generateAndGetExpirationSeconds();
+
+        assertTrue(expirationSeconds >= beforeSeconds + EXPIRATION_MINUTES * 60);
+
+    }
+
+    @Test
+    void testGenerateExpirationIsNotLaterThanConfiguredMinutes() {
+
+        long expirationSeconds = generateAndGetExpirationSeconds();
+        long afterSeconds = System.currentTimeMillis() / 1000;
+
+        assertTrue(expirationSeconds <= afterSeconds + EXPIRATION_MINUTES * 60);
+
+    }
+
+    private long generateAndGetExpirationSeconds() {
+
+        String token = jwtGenerator.generate(new JwtInfo(19L, "USER"));
+        SecretKey key = Keys.hmacShaKeyFor(SIGN_KEY.getBytes());
+
+        return Jwts.parser().verifyWith(key).build()
+                .parseSignedClaims(token).getPayload()
+                .getExpiration().getTime() / 1000;
+
+    }
 }
