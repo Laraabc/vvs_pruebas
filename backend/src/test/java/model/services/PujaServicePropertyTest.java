@@ -66,14 +66,32 @@ public class PujaServicePropertyTest {
     }
 
     @Property(tries = 50)
-    void primeraPujaMayorOIgualAlPrecioSalidaSiempreEsValida(
+    void primeraPujaMayorOIgualAlPrecioSalidaDevuelvePujaNoNula(
             @ForAll @DoubleRange(min = 10.0, max = 5000.0) double valorPuja) throws Exception {
 
         PujaServiceImpl service = crearServicioConMockProducto(10.0, null);
         Puja resultado = service.insertarPuja(valorPuja, 10L, 2L);
 
         assertNotNull(resultado);
+    }
+
+    @Property(tries = 50)
+    void primeraPujaMayorOIgualAlPrecioSalidaConservaValorPujado(
+            @ForAll @DoubleRange(min = 10.0, max = 5000.0) double valorPuja) throws Exception {
+
+        PujaServiceImpl service = crearServicioConMockProducto(10.0, null);
+        Puja resultado = service.insertarPuja(valorPuja, 10L, 2L);
+
         assertEquals(valorPuja, resultado.getValor(), 0.0001);
+    }
+
+    @Property(tries = 50)
+    void primeraPujaMayorOIgualAlPrecioSalidaMantieneValorActualEnPrecioSalida(
+            @ForAll @DoubleRange(min = 10.0, max = 5000.0) double valorPuja) throws Exception {
+
+        PujaServiceImpl service = crearServicioConMockProducto(10.0, null);
+        Puja resultado = service.insertarPuja(valorPuja, 10L, 2L);
+
         assertEquals(10.0, resultado.getProducto().getValorActual(), 0.0001);
     }
 
