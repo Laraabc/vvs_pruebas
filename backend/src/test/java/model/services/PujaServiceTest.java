@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
@@ -317,5 +319,62 @@ class PujaServiceTest {
         pujaService.insertarPuja(19.9, 10L, 3L);
 
         assertEquals(15.0, producto.getValorActual());
+    }
+
+    @Test
+    void testInsertarSegundaPujaSuperaGanadoraPorMenosDe50CentimosActualizaPujaGanadora() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        Puja nuevaPuja = pujaService.insertarPuja(15.2, 10L, 3L);
+
+        assertEquals(nuevaPuja, producto.getPujaGanadora());
+    }
+
+    @Test
+    void testInsertarPujaValorNullIntentaGuardarLaPuja() throws Exception {
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(null, 10L, 2L);
+
+        verify(pujaDao).save(any(Puja.class));
+    }
+
+    @Test
+    void testInsertarSegundaPujaNaNNoCambiaPujaGanadora() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(Double.NaN, 10L, 3L);
+
+        assertEquals(primera, producto.getPujaGanadora());
+    }
+
+    @Test
+    void testInsertarPujaGanadoraDesapareceEntreComprobacionesLaAsignaComoGanadora() throws Exception {
+        Producto productoMock = mock(Producto.class);
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        when(productoMock.getPublicador()).thenReturn(vendedor);
+        when(productoMock.getFechaFinPuja()).thenReturn(LocalDateTime.now().plusHours(24));
+        when(productoMock.tienePujas()).thenReturn(false);
+        when(productoMock.getValorActual()).thenReturn(10.0);
+        when(productoMock.getPujaGanadora()).thenReturn(primera, (Puja) null);
+        when(permissionChecker.checkUser(2L)).thenReturn(comprador);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(productoMock));
+
+        Puja nuevaPuja = pujaService.insertarPuja(20.0, 10L, 2L);
+
+        verify(productoMock).setPujaGanadora(nuevaPuja);
     }
 }

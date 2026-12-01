@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -139,6 +140,33 @@ public class PujaServiceIntegrationTest {
         //Con pujas previas, no puedes pujar lo mismo que ya está
         assertThrows(PujaValorNoValidoException.class,
                 () -> pujaService.insertarPuja(producto.getValorActual(), producto.getId(), comprador2.getId()));
+    }
+
+    @Test
+    public void testInsertarSegundaPujaSuperaGanadoraPorMenosDe50CentimosActualizaPujaGanadora()
+            throws InstanceNotFoundException, PujaFueraDePlazoException, PujaUsuarioPublicadorException,
+            PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorMenos50");
+        User comprador1 = crearUsuario("compradorMenos50a");
+        User comprador2 = crearUsuario("compradorMenos50b");
+        Categoria categoria = crearCategoria("CatMenos50");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+
+        pujaService.insertarPuja(15.0, producto.getId(), comprador1.getId());
+        Puja nuevaPuja = pujaService.insertarPuja(15.2, producto.getId(), comprador2.getId());
+
+        assertEquals(nuevaPuja, producto.getPujaGanadora());
+    }
+
+    @Test
+    public void testInsertarPujaValorNullIntentaGuardarLaPuja() {
+        User vendedor = crearUsuario("vendedorNull");
+        User comprador = crearUsuario("compradorNull");
+        Categoria categoria = crearCategoria("CatNull");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> pujaService.insertarPuja(null, producto.getId(), comprador.getId()));
     }
 
     //Reglas de negocio
