@@ -144,4 +144,25 @@ class CatalogControllerIntegrationTest {
 
         assertEquals("Portátiles", dto.getNombre());
     }
+
+    @Test
+    void testCategoriaConversorToCategoriaDtoIdEnIntegracion() {
+        CategoriaDto dto = CategoriaConversor.toCategoriaDto(catMonitores);
+
+        assertEquals(catMonitores.getId(), dto.getId());
+    }
+
+    @Test
+    void testCategoriaConversorToCategoriaDtosConElementosEnIntegracion() {
+        List<CategoriaDto> dtos = CategoriaConversor.toCategoriaDtos(List.of(catPortatiles, catMonitores));
+
+        assertEquals(2, dtos.size());
+    }
+
+    @Test
+    void testCategoriaConversorToCategoriaDtosVacioEnIntegracion() {
+        List<CategoriaDto> dtos = CategoriaConversor.toCategoriaDtos(List.of());
+
+        assertTrue(dtos.isEmpty());
+    }
 }
