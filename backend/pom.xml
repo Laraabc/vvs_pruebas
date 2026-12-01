@@ -323,7 +323,9 @@
                         <param>es.udc.paproject.backend.*</param>
                     </targetClasses>
                     <targetTests>
-                        <param>es.udc.paproject.backend.*Test</param>
+                        <param>model.*Test</param>
+                        <param>rest.*Test</param>
+                        <param>application.*Test</param>
                     </targetTests>
                 </configuration>
             </plugin>

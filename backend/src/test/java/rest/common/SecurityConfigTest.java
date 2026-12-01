@@ -42,6 +42,16 @@ class SecurityConfigTest {
     }
 
     @Test
+    void testCorsConfigurationSourcePermiteCualquierCabecera() {
+        SecurityConfig config = new SecurityConfig();
+        CorsConfigurationSource source = config.corsConfigurationSource();
+
+        CorsConfiguration cors = source.getCorsConfiguration(new MockHttpServletRequest("GET", "/catalog/categories"));
+
+        assertTrue(cors.getAllowedHeaders().contains("*"));
+    }
+
+    @Test
     void testSecurityFilterChainConstruyeCadenaNoNula() throws Exception {
         SecurityConfig config = new SecurityConfig();
         ReflectionTestUtils.setField(config, "jwtGenerator", mock(JwtGenerator.class));

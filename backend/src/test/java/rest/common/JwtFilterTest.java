@@ -3,6 +3,7 @@ package rest.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -17,6 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import es.udc.paproject.backend.rest.common.JwtFilter;
@@ -87,6 +89,37 @@ class JwtFilterTest {
         jwtFilter.doFilter(request, response, filterChain);
 
         assertEquals(HttpServletResponse.SC_UNAUTHORIZED, response.getStatus());
+    }
+
+    @Test
+    void testDoFilterWithValidTokenSetsServiceToken() throws ServletException, IOException {
+        when(jwtGenerator.getInfo(VALID_TOKEN)).thenReturn(new JwtInfo(7L, "USER"));
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN);
+
+        jwtFilter.doFilter(request, response, filterChain);
+
+        assertEquals(VALID_TOKEN, request.getAttribute("serviceToken"));
+    }
+
+    @Test
+    void testDoFilterWithValidTokenConfiguresRoleInSecurityContext() throws ServletException, IOException {
+        when(jwtGenerator.getInfo(VALID_TOKEN)).thenReturn(new JwtInfo(7L, "USER"));
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN);
+
+        jwtFilter.doFilter(request, response, filterChain);
+
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                .contains(new SimpleGrantedAuthority("ROLE_USER")));
+    }
+
+    @Test
+    void testDoFilterWithValidTokenContinuesChain() throws ServletException, IOException {
+        when(jwtGenerator.getInfo(VALID_TOKEN)).thenReturn(new JwtInfo(7L, "USER"));
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN);
+
+        jwtFilter.doFilter(request, response, filterChain);
+
+        assertSame(request, filterChain.getRequest());
     }
 
 }

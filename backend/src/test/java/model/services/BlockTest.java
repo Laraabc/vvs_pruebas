@@ -148,4 +148,12 @@ public class BlockTest {
 
         assertEquals(31 * (31 + 1237), block.hashCode());
     }
+
+    @Test
+    public void testHashCodeConItemsCalculaValorEsperado() {
+        List<String> items = Arrays.asList("a", "b");
+        Block<String> block = new Block<>(items, true);
+
+        assertEquals(31 * (31 + 1231) + items.hashCode(), block.hashCode());
+    }
 }

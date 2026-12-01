@@ -337,6 +337,21 @@ class PujaServiceTest {
     }
 
     @Test
+    void testInsertarSegundaPujaSuperaGanadoraPorMenosDe50CentimosValorActualNoSuperaLaPuja() throws Exception {
+        Puja primera = new Puja(1L, comprador, producto, 15.0, LocalDateTime.now());
+        producto.setPujaGanadora(primera);
+        User comprador2 = new User("comp2", "pass", "Nom", "Ape", "c2@udc.es");
+        comprador2.setId(3L);
+
+        when(permissionChecker.checkUser(3L)).thenReturn(comprador2);
+        when(productoDao.findById(10L)).thenReturn(Optional.of(producto));
+
+        pujaService.insertarPuja(15.2, 10L, 3L);
+
+        assertTrue(producto.getValorActual() <= 15.2);
+    }
+
+    @Test
     void testInsertarPujaValorNullIntentaGuardarLaPuja() throws Exception {
         when(permissionChecker.checkUser(2L)).thenReturn(comprador);
         when(productoDao.findById(10L)).thenReturn(Optional.of(producto));

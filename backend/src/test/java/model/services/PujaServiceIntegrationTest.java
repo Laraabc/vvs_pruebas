@@ -159,6 +159,22 @@ public class PujaServiceIntegrationTest {
     }
 
     @Test
+    public void testInsertarSegundaPujaSuperaGanadoraPorMenosDe50CentimosValorActualNoSuperaLaPuja()
+            throws InstanceNotFoundException, PujaFueraDePlazoException, PujaUsuarioPublicadorException,
+            PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorMenos50VA");
+        User comprador1 = crearUsuario("compradorMenos50VAa");
+        User comprador2 = crearUsuario("compradorMenos50VAb");
+        Categoria categoria = crearCategoria("CatMenos50VA");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+
+        pujaService.insertarPuja(15.0, producto.getId(), comprador1.getId());
+        pujaService.insertarPuja(15.2, producto.getId(), comprador2.getId());
+
+        assertTrue(producto.getValorActual() <= 15.2);
+    }
+
+    @Test
     public void testInsertarPujaValorNullIntentaGuardarLaPuja() {
         User vendedor = crearUsuario("vendedorNull");
         User comprador = crearUsuario("compradorNull");
@@ -354,6 +370,20 @@ public class PujaServiceIntegrationTest {
         Block<Puja> b2 = new Block<>(List.of(), true);
 
         assertNotEquals(b1.hashCode(), b2.hashCode());
+    }
+
+    @Test
+    public void testBlockHashCodeConItemsCalculaValorEsperadoEnIntegracion() throws InstanceNotFoundException,
+            PujaFueraDePlazoException, PujaUsuarioPublicadorException, PujaValorNoValidoException {
+        User vendedor = crearUsuario("vendedorBlockHash3");
+        User comprador = crearUsuario("compradorBlockHash3");
+        Categoria categoria = crearCategoria("CatBlockHash3");
+        Producto producto = crearProducto(vendedor, categoria, 10.0, 24);
+        pujaService.insertarPuja(15.0, producto.getId(), comprador.getId());
+
+        Block<Puja> block = pujaService.getPujasByUser(comprador.getId(), 0, 10);
+
+        assertEquals(31 * (31 + 1237) + block.getItems().hashCode(), block.hashCode());
     }
 
     @Test

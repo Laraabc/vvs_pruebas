@@ -2,6 +2,7 @@ package rest.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import es.udc.paproject.backend.Application;
@@ -51,6 +53,14 @@ class SecurityConfigIntegrationTest {
     @Test
     void testCorsConfigurationSourceBeanRegistradoEnContexto() {
         assertNotNull(corsConfigurationSource.getCorsConfiguration(new MockHttpServletRequest("GET", "/catalog/categories")));
+    }
+
+    @Test
+    void testCorsConfigurationSourcePermiteCualquierCabecera() {
+        CorsConfiguration cors = corsConfigurationSource.getCorsConfiguration(
+                new MockHttpServletRequest("GET", "/catalog/categories"));
+
+        assertTrue(cors.getAllowedHeaders().contains("*"));
     }
 
     @Test
