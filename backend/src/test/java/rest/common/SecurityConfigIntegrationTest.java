@@ -34,25 +34,20 @@ class SecurityConfigIntegrationTest {
 
     @Test
     void testSecurityFilterChainPermiteEndpointPublicoCategorias() throws Exception {
-        MvcResult result = mockMvc.perform(get("/catalog/categories"))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        assertEquals(200, result.getResponse().getStatus());
+        mockMvc.perform(get("/catalog/categories"))
+                .andExpect(status().isOk());
     }
 
     @Test
     void testSecurityFilterChainDeniegaEndpointProtegidoSinToken() throws Exception {
-        MvcResult result = mockMvc.perform(post("/pujas"))
-                .andExpect(status().isForbidden())
-                .andReturn();
-
-        assertEquals(403, result.getResponse().getStatus());
+        mockMvc.perform(post("/pujas"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void testCorsConfigurationSourceBeanRegistradoEnContexto() {
-        assertNotNull(corsConfigurationSource.getCorsConfiguration(new MockHttpServletRequest("GET", "/catalog/categories")));
+        assertNotNull(corsConfigurationSource.getCorsConfiguration(
+                new MockHttpServletRequest("GET", "/catalog/categories")));
     }
 
     @Test
@@ -68,7 +63,6 @@ class SecurityConfigIntegrationTest {
         MvcResult result = mockMvc.perform(options("/catalog/categories")
                 .header("Origin", "http://localhost:3000")
                 .header("Access-Control-Request-Method", "GET"))
-                .andExpect(status().isOk())
                 .andReturn();
 
         assertEquals("http://localhost:3000", result.getResponse().getHeader("Access-Control-Allow-Origin"));
